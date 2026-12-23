@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { DocTool, S } from '../../components/DocTool'
 import { won, moneyText } from '../pumui/items'
 import { calcAll, TAX_NAME, type Row, type Tax } from './calc'
+import { useSaved } from '../../lib/saved'
 
 const PRESETS: Record<string, Row> = {
   lecture: { kind: '강사 수당', who: '', qty: 2, unit: '시간', price: 100_000, tax: 'other' },
@@ -11,8 +11,8 @@ const PRESETS: Record<string, Row> = {
 const SAMPLE: Row[] = [{ ...PRESETS.lecture, who: '홍길동' }, { ...PRESETS.meeting, who: '학년 협의회' }]
 
 export function Allowance() {
-  const [rows, setRows] = useState<Row[]>(SAMPLE)
-  const [title, setTitle] = useState('교원 연수 강사 수당 및 협의회비')
+  const [rows, setRows] = useSaved<Row[]>('allowance/rows', SAMPLE)
+  const [title, setTitle] = useSaved('allowance/title', '교원 연수 강사 수당 및 협의회비')
   const set = (i: number, p: Partial<Row>) => setRows(rs => rs.map((r, k) => (k === i ? { ...r, ...p } : r)))
   const done = calcAll(rows).map((c, i) => ({ r: rows[i], ...c }))
   const sum = (k: 'amount' | 'income' | 'local' | 'pay') => done.reduce((s, d) => s + d[k], 0)

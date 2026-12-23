@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { DocTool, S, lines } from '../../components/DocTool'
 import { loadSchool } from '../../lib/school'
+import { useSaved } from '../../lib/saved'
 
 const SAMPLE = {
   title: '4학년 학년 협의회', date: '2026. 11. 12.(목) 15:00~16:00', place: '4학년 연구실', people: '4학년 담임 5명, 교무부장',
@@ -9,7 +9,7 @@ const SAMPLE = {
 }
 
 export function Minutes() {
-  const [f, setF] = useState(SAMPLE)
+  const [f, setF] = useSaved('minutes/f', SAMPLE)
   const set = (k: keyof typeof SAMPLE, v: string) => setF(p => ({ ...p, [k]: v }))
   const school = loadSchool().name
   const list = (s: string) => lines(s).map((l, i) => <div key={i}>{i + 1}. {l}</div>)

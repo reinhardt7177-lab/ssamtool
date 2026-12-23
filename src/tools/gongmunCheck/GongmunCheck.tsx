@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { apply, check, type Issue } from './rules'
+import { useSaved } from '../../lib/saved'
 
 const SAMPLE = `1.관련: 교육과정부-1234(2026.10.28.)
 2. 2026학년도 학교 안전교육 연수를 다음과 같이 실시하고자 합니다.
@@ -13,8 +14,8 @@ const SAMPLE = `1.관련: 교육과정부-1234(2026.10.28.)
      2. 참석자 명단 1부. 끝`
 
 export function GongmunCheck() {
-  const [text, setText] = useState(SAMPLE)
-  const [isSample, setIsSample] = useState(true)
+  const [text, setText] = useSaved('gongmun-check/text', SAMPLE)
+  const [isSample, setIsSample] = useSaved('gongmun-check/isSample', true)
   const [copied, setCopied] = useState(false)
   const issues = useMemo(() => check(text), [text])
   const fixes = issues.filter(i => i.level === 'fix')

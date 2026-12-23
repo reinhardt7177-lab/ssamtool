@@ -1,4 +1,4 @@
-// 실행: node src/tools/attendance/stats.test.ts
+// 실행: npm test
 import assert from 'node:assert'
 import { count, toRecords } from './stats.ts'
 

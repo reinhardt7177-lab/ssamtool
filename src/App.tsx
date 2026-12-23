@@ -1,67 +1,38 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
-import 'lenis/dist/lenis.css'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { lazyTool } from './lib/lazyTool'
+import { useRoute } from './lib/route'
+import { clearDraft, useHasDraft } from './lib/saved'
 import { AREAS, findTool, type Area } from './registry'
-import { DocShrink } from './tools/docShrink/DocShrink'
-import { PdfMerge } from './tools/pdfMerge/PdfMerge'
-import { Convert } from './tools/convert/Convert'
-import { PlanRewrite } from './tools/planRewrite/PlanRewrite'
-import { Allowance } from './tools/allowance/Allowance'
-import { Minutes } from './tools/minutes/Minutes'
-import { GongmunDraft } from './tools/gongmunDraft/GongmunDraft'
-import { Attendance } from './tools/attendance/Attendance'
-import { Budget } from './tools/budget/Budget'
-import { Report } from './tools/report/Report'
-import { Inspection } from './tools/inspection/Inspection'
-import { Transfer } from './tools/transfer/Transfer'
-import { SignSheet } from './tools/signSheet/SignSheet'
-import { SignPage } from './tools/signSheet/SignPage'
-import { LabelMaker } from './tools/labels/LabelMaker'
-import { GongmunCheck } from './tools/gongmunCheck/GongmunCheck'
-import { Newsletter } from './tools/newsletter/Newsletter'
-import { Pumui } from './tools/pumui/Pumui'
-import { ReplyCollect } from './tools/replyCollect/ReplyCollect'
-import { FieldTrip } from './tools/fieldTrip/FieldTrip'
-import { CounselWeek } from './tools/counselWeek/CounselWeek'
-import { SafetyHours } from './tools/safetyHours/SafetyHours'
 
 gsap.registerPlugin(useGSAP)
 
-const SCREENS: Record<string, () => React.ReactElement> = {
-  'doc-shrink': () => <DocShrink />,
-  'pdf-merge': () => <PdfMerge />,
-  convert: () => <Convert />,
-  'plan-rewrite': () => <PlanRewrite />,
-  'allowance': () => <Allowance />,
-  'minutes': () => <Minutes />,
-  'gongmun-draft': () => <GongmunDraft />,
-  'attendance': () => <Attendance />,
-  'budget': () => <Budget />,
-  'report': () => <Report />,
-  'inspection': () => <Inspection />,
-  'transfer': () => <Transfer />,
-  'sign-sheet': () => <SignSheet />,
-  'label-maker': () => <LabelMaker />,
-  'gongmun-check': () => <GongmunCheck />,
-  newsletter: () => <Newsletter />,
-  pumui: () => <Pumui />,
-  'reply-collect': () => <ReplyCollect />,
-  'field-trip': () => <FieldTrip />,
-  'counsel-week': () => <CounselWeek />,
-  'safety-hours': () => <SafetyHours />,
-}
-
-function useRoute(): string {
-  const read = () => location.hash.replace(/^#\/?/, '')
-  const [route, setRoute] = useState(read)
-  useEffect(() => {
-    const on = () => { setRoute(read()); window.scrollTo(0, 0) }
-    addEventListener('hashchange', on)
-    return () => removeEventListener('hashchange', on)
-  }, [])
-  return route
+// 도구는 열 때 받는다 (한꺼번에 받으면 1.5MB)
+const SCREENS: Record<string, ComponentType> = {
+  'doc-shrink': lazyTool(() => import('./tools/docShrink/DocShrink').then(m => m.DocShrink)),
+  'pdf-merge': lazyTool(() => import('./tools/pdfMerge/PdfMerge').then(m => m.PdfMerge)),
+  'convert': lazyTool(() => import('./tools/convert/Convert').then(m => m.Convert)),
+  'plan-rewrite': lazyTool(() => import('./tools/planRewrite/PlanRewrite').then(m => m.PlanRewrite)),
+  'allowance': lazyTool(() => import('./tools/allowance/Allowance').then(m => m.Allowance)),
+  'minutes': lazyTool(() => import('./tools/minutes/Minutes').then(m => m.Minutes)),
+  'gongmun-draft': lazyTool(() => import('./tools/gongmunDraft/GongmunDraft').then(m => m.GongmunDraft)),
+  'attendance': lazyTool(() => import('./tools/attendance/Attendance').then(m => m.Attendance)),
+  'budget': lazyTool(() => import('./tools/budget/Budget').then(m => m.Budget)),
+  'report': lazyTool(() => import('./tools/report/Report').then(m => m.Report)),
+  'inspection': lazyTool(() => import('./tools/inspection/Inspection').then(m => m.Inspection)),
+  'transfer': lazyTool(() => import('./tools/transfer/Transfer').then(m => m.Transfer)),
+  'sign-sheet': lazyTool(() => import('./tools/signSheet/SignSheet').then(m => m.SignSheet)),
+  'label-maker': lazyTool(() => import('./tools/labels/LabelMaker').then(m => m.LabelMaker)),
+  'gongmun-check': lazyTool(() => import('./tools/gongmunCheck/GongmunCheck').then(m => m.GongmunCheck)),
+  'newsletter': lazyTool(() => import('./tools/newsletter/Newsletter').then(m => m.Newsletter)),
+  'pumui': lazyTool(() => import('./tools/pumui/Pumui').then(m => m.Pumui)),
+  'reply-collect': lazyTool(() => import('./tools/replyCollect/ReplyCollect').then(m => m.ReplyCollect)),
+  'field-trip': lazyTool(() => import('./tools/fieldTrip/FieldTrip').then(m => m.FieldTrip)),
+  'counsel-week': lazyTool(() => import('./tools/counselWeek/CounselWeek').then(m => m.CounselWeek)),
+  'safety-hours': lazyTool(() => import('./tools/safetyHours/SafetyHours').then(m => m.SafetyHours)),
 }
 
 const vars = (o: Record<string, string>) => o as React.CSSProperties
@@ -117,15 +88,12 @@ export default function App() {
   const found = findTool(route)
   useLenis()
 
-  // 참석자가 폰으로 여는 서명 화면은 도구 화면 틀(파일철·상단 줄) 없이 서류 한 장만 보여 준다
-  if (route.startsWith('sign/')) return <SignPage id={route.slice(5)} />
-
   return (
     <div className="desk">
       <header className="topbar no-print">
         {found ? <a className="back" href="#">← 전체 파일철</a> : <span />}
         <a className="brand" href="#">Ssamtool</a>
-        <span className="safe">파일과 명단은 이 브라우저 안에서만 처리돼요</span>
+        <span className="safe">{found?.tool.id === 'sign-sheet' ? '이 도구는 서명을 받는 동안에만 서버를 써요' : '파일과 명단은 이 브라우저 안에서만 처리돼요'}</span>
       </header>
       {found && SCREENS[found.tool.id] ? <Case key={found.tool.id} areaId={found.area.id} toolId={found.tool.id} /> : <Home />}
     </div>
@@ -137,6 +105,14 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
   const tool = area.tools.find(t => t.id === toolId)!
   const root = useRef<HTMLDivElement>(null)
   const [showNext, setShowNext] = useState(false)
+  const Screen = SCREENS[toolId]
+  const hasDraft = useHasDraft(toolId)
+  const [round, setRound] = useState(0) // 처음 상태로 되돌리면 도구를 새로 그린다
+  const reset = () => {
+    if (!confirm('이 도구에 쓴 내용을 지우고 처음 예시로 되돌릴까요?')) return
+    clearDraft(toolId)
+    setRound(n => n + 1)
+  }
   const [tagsLen, setTagsLen] = useState(0)
 
   // 세로 인덱스는 화면을 따라 내려오며 늘 전부 보인다. 파일철이 인덱스보다 짧아지지 않게만 맞춘다.
@@ -196,7 +172,8 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
             <svg className="paperclip no-print" viewBox="0 0 24 107" aria-hidden="true"><path d="M17 20v62a7 7 0 0 1-14 0V12a9 9 0 0 1 18 0v66a3.5 3.5 0 0 1-7 0V22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
             <div className="paper__body canvas">
               <p className="paper-lede no-print">{tool.summary}</p>
-              {SCREENS[tool.id]()}
+              {hasDraft && <p className="draft-line no-print">쓴 내용은 이 브라우저에 저장돼요<button onClick={reset}>처음 상태로</button></p>}
+              <ErrorBoundary><Suspense fallback={<p className="note">여는 중…</p>}><Screen key={round} /></Suspense></ErrorBoundary>
             </div>
           </div>
           <div className="cover" aria-hidden="true" />

@@ -1,4 +1,4 @@
-// 실행: node src/tools/planRewrite/rewrite.test.ts
+// 실행: npm test
 import assert from 'node:assert'
 import { findChanges, mostYear } from './rewrite.ts'
 

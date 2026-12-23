@@ -4,6 +4,7 @@ import { downloadBlob } from '../../lib/files'
 import { DAY_KO, fmt, fromIso, iso } from '../fieldTrip/days'
 import { loadRoster } from '../../lib/roster'
 import { assign, hm, makeSlots, options, parseRequest, type Request } from './schedule'
+import { useSaved } from '../../lib/saved'
 
 const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7) + 14); return iso(d) }
 const addDays = (s: string, n: number) => { const d = fromIso(s); d.setDate(d.getDate() + n); return iso(d) }
@@ -21,16 +22,16 @@ const SAMPLE_REQ = `김하늘\t월, 화\t15시 이후\t대면
 임도현\t수\t14:30~15:10\t대면`
 
 export function CounselWeek() {
-  const [start, setStart] = useState(nextMonday)
-  const [end, setEnd] = useState(() => addDays(nextMonday(), 4))
-  const [dayFrom, setDayFrom] = useState('14:30')
-  const [dayTo, setDayTo] = useState('17:00')
-  const [len, setLen] = useState(20)
-  const [gap, setGap] = useState(0)
-  const [text, setText] = useState(SAMPLE_REQ)
-  const [isSample, setIsSample] = useState(true)
-  const [fixed, setFixed] = useState<Record<string, string>>({})
-  const [className, setClassName] = useState('4학년 2반')
+  const [start, setStart] = useSaved('counsel-week/start', nextMonday)
+  const [end, setEnd] = useSaved('counsel-week/end', () => addDays(nextMonday(), 4))
+  const [dayFrom, setDayFrom] = useSaved('counsel-week/dayFrom', '14:30')
+  const [dayTo, setDayTo] = useSaved('counsel-week/dayTo', '17:00')
+  const [len, setLen] = useSaved('counsel-week/len', 20)
+  const [gap, setGap] = useSaved('counsel-week/gap', 0)
+  const [text, setText] = useSaved('counsel-week/text', SAMPLE_REQ)
+  const [isSample, setIsSample] = useSaved('counsel-week/isSample', true)
+  const [fixed, setFixed] = useSaved<Record<string, string>>('counsel-week/fixed', {})
+  const [className, setClassName] = useSaved('counsel-week/className', '4학년 2반')
   const [copied, setCopied] = useState('')
 
   const slots = useMemo(() => makeSlots(start, end, dayFrom, dayTo, len, gap, {}), [start, end, dayFrom, dayTo, len, gap])

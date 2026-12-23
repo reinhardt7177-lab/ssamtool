@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import * as XLSX from 'xlsx'
 import { DropZone } from '../../components/DropZone'
 import { downloadBlob } from '../../lib/files'
 import { parseFile, parsePasted } from '../../lib/table'
 import { won } from '../pumui/items'
+import { useSaved } from '../../lib/saved'
 
 const SAMPLE = '세부사업\t예산액\t집행액\n학년 교육과정 운영\t3,000,000\t2,450,000\n현장체험학습\t5,600,000\t5,600,000\n도서 구입\t1,200,000\t310,000\n학급 운영비\t2,400,000\t1,980,000\n방과후 학교\t4,000,000\t3,120,000'
 const num = (s = '') => Number(s.replace(/[^\d.-]/g, '')) || 0
 
 export function Budget() {
-  const [text, setText] = useState(SAMPLE)
-  const [isSample, setIsSample] = useState(true)
-  const [warn, setWarn] = useState(70)
+  const [text, setText] = useSaved('budget/text', SAMPLE)
+  const [isSample, setIsSample] = useSaved('budget/isSample', true)
+  const [warn, setWarn] = useSaved('budget/warn', 70)
   const rows = useMemo(() => {
     const t = parsePasted(text, true)
     const find = (re: RegExp) => t.headers.findIndex(h => re.test(h))

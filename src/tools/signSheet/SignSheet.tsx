@@ -7,7 +7,6 @@ import { hwpText } from '../../lib/hwp'
 import { loadSchool } from '../../lib/school'
 import { createSheet, listSigns, removeSign, signLink, type Entry } from '../../lib/sign'
 import { parseFile } from '../../lib/table'
-import './sign.css'
 
 // 서류 틀: 제목 말과 기본으로 받을 항목만 다르다. 협의록 서명란은 이름·서명을 두 줄로 나란히 놓는다
 const TPLS = {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PDFDocument } from 'pdf-lib'
+import { degrees, PDFDocument } from 'pdf-lib'
 import { DropZone } from '../../components/DropZone'
 import { baseName, downloadBlob, extOf, formatBytes } from '../../lib/files'
 
@@ -49,6 +49,7 @@ export async function nUp(bytes: Uint8Array, n: number): Promise<Uint8Array> {
   const src = await PDFDocument.load(bytes)
   const out = await PDFDocument.create()
   const pages = await out.embedPages(src.getPages())
+  const turns = src.getPages().map(p => ((p.getRotation().angle % 360) + 360) % 360) // 스캔 PDF는 '돌려 보기' 값으로 세워 둔 쪽이 많다
   const [cols, rows] = ({ 2: [2, 1], 4: [2, 2], 6: [3, 2], 8: [4, 2] } as Record<number, number[]>)[n]
   const landscape = n !== 4
   const pw = landscape ? A4.h : A4.w, ph = landscape ? A4.w : A4.h
@@ -56,10 +57,13 @@ export async function nUp(bytes: Uint8Array, n: number): Promise<Uint8Array> {
   for (let i = 0; i < pages.length; i += n) {
     const sheet = out.addPage([pw, ph])
     pages.slice(i, i + n).forEach((p, k) => {
-      const s = Math.min((cw - 8) / p.width, (ch - 8) / p.height)
-      const x = m + (k % cols) * cw + (cw - p.width * s) / 2
-      const y = ph - m - (Math.floor(k / cols) + 1) * ch + (ch - p.height * s) / 2
-      sheet.drawPage(p, { x, y, width: p.width * s, height: p.height * s })
+      const turn = turns[i + k], side = turn % 180 !== 0
+      const w0 = side ? p.height : p.width, h0 = side ? p.width : p.height // 세운 뒤의 크기
+      const s = Math.min((cw - 8) / w0, (ch - 8) / h0)
+      const x = m + (k % cols) * cw + (cw - w0 * s) / 2
+      const y = ph - m - (Math.floor(k / cols) + 1) * ch + (ch - h0 * s) / 2
+      // 왼쪽 아래 점을 축으로 돌므로, 돌린 뒤 칸 안에 오도록 축을 옮긴다
+      sheet.drawPage(p, { x: x + (turn === 180 || turn === 270 ? w0 * s : 0), y: y + (turn === 90 || turn === 180 ? h0 * s : 0), width: p.width * s, height: p.height * s, rotate: degrees(-turn) })
     })
   }
   return out.save()

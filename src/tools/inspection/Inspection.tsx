@@ -5,6 +5,7 @@ import { downloadBlob, extOf } from '../../lib/files'
 import { loadSchool } from '../../lib/school'
 import { merge } from '../pdfMerge/PdfMerge'
 import { amountOf, moneyText, parseItems, won } from '../pumui/items'
+import { useSaved } from '../../lib/saved'
 
 const SAMPLE = {
   title: '4학년 수업 자료 제작 물품 구입', vendor: '○○문구', delivered: '2026. 11. 10.', checked: '2026. 11. 10.',
@@ -13,7 +14,7 @@ const SAMPLE = {
 }
 
 export function Inspection() {
-  const [f, setF] = useState(SAMPLE)
+  const [f, setF] = useSaved('inspection/f', SAMPLE)
   const [proof, setProof] = useState<File[]>([])
   const [msg, setMsg] = useState('')
   const set = (k: keyof typeof SAMPLE, v: string) => setF(p => ({ ...p, [k]: v }))

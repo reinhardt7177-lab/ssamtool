@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { SEASON_GREETING, TEMPLATES, type Letter, type Row } from './templates'
-import './newsletter.css'
 import { loadSchool, saveSchool, type School } from '../../lib/school'
 import { htmlToHwpx } from '../../lib/hwp'
 import { downloadBlob } from '../../lib/files'
+import { useSaved } from '../../lib/saved'
 
 const DAYS = '일월화수목금토'
 function today() {
@@ -105,16 +105,18 @@ function Doc({ school, letter, date, greeting }: { school: School; letter: Lette
 
 export function Newsletter() {
   const [school, setSchool] = useState<School>(loadSchool)
-  const [tplId, setTplId] = useState('field-trip')
-  const [letter, setLetter] = useState<Letter>(() => structuredClone(TEMPLATES.find(t => t.id === 'field-trip')!.letter))
+  const [tplId, setTplId] = useSaved('newsletter/tplId', 'field-trip')
+  const [letter, setLetter] = useSaved<Letter>('newsletter/letter', () => structuredClone(TEMPLATES.find(t => t.id === 'field-trip')!.letter))
   const [date, setDate] = useState(today)
-  const [greeting, setGreeting] = useState(true)
+  const [greeting, setGreeting] = useSaved('newsletter/greeting', true)
   const [copied, setCopied] = useState('')
   const docRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => saveSchool(school), [school])
 
   const pickTemplate = (id: string) => {
+    const untouched = JSON.stringify(letter) === JSON.stringify(TEMPLATES.find(t => t.id === tplId)?.letter)
+    if (!untouched && !confirm('지금 쓴 내용이 새 틀로 바뀌어요. 바꿀까요?')) return
     setTplId(id)
     setLetter(structuredClone(TEMPLATES.find(t => t.id === id)!.letter))
   }

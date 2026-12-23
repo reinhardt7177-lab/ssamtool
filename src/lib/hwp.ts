@@ -15,7 +15,7 @@ function rhwp() {
     await m.default({ module_or_path: wasmUrl })
     return m
   })()
-  ready.catch(() => { ready = null })
+  ready = ready.catch(e => { ready = null; throw new Error(`한글 엔진을 받지 못했어요. 인터넷을 확인하고 새로고침해 주세요 (${(e as Error).message ?? e})`) })
   return ready
 }
 

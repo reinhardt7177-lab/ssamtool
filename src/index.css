@@ -79,9 +79,9 @@ a.tag:hover { transform: translateY(-6px) }
 .case { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 40px }
 .case-title { margin: 0 0 6px; font-family: var(--display-ko); font-weight: 400; font-size: clamp(3.4rem, 1.8rem + 5.8vw, 8rem); line-height: .95; letter-spacing: -0.01em; color: var(--night-ink); text-wrap: balance }
 .case-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0 0 34px; font-family: var(--mono); font-size: 12px; color: var(--night-muted); text-transform: uppercase }
-.case-meta a { color: var(--night-ink); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .25) }
-.case-meta a:hover { border-color: currentColor }
-.case-meta a[aria-current="page"] { border-color: transparent; color: var(--c) }
+.case-meta a { color: var(--night-muted); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .25) }
+.case-meta a:hover { color: var(--night-ink); border-color: currentColor }
+.case-meta a[aria-current="page"] { color: var(--night-ink); border-bottom: 3px solid var(--c) } /* 파일철 색 글자는 보라·파랑일 때 검은 바탕에서 안 읽힌다 */
 .case-meta span[aria-disabled] { opacity: .5 }
 
 .case-folder { position: relative; margin-right: calc(var(--side-h, 2.3rem) + 8px) }
@@ -104,6 +104,8 @@ a.tag:hover { transform: translateY(-6px) }
 .paperclip { position: absolute; top: -26px; left: clamp(60px, 22%, 280px); width: 22px; height: auto; transform: rotate(-4deg); z-index: 3; color: #8d8a86 }
 .paper__body { padding: clamp(22px, 3.2vw, 46px) clamp(18px, 3vw, 44px) 48px; min-width: 0; display: grid; gap: 24px; align-content: start }
 .paper-lede { margin: 0; font-family: var(--serif); font-size: clamp(1.1rem, .95rem + .5vw, 1.45rem); line-height: 1.6; max-width: 58ch }
+.draft-line { margin: 0; display: flex; align-items: baseline; gap: 12px; font-size: var(--fs-small); color: var(--muted) }
+.draft-line button { border: 0; padding: 4px 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px }
 .paper-lede::first-letter { float: left; font-size: 4.4em; line-height: .78; margin: .06em .14em 0 0; font-weight: 700 }
 
 /* 넘어가는 표지: 도구를 열 때 책장처럼 왼쪽을 축으로 넘어간다 */

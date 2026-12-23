@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { daysBetween, DAY_KO, fmt, fromIso, HOLIDAY_YEARS, iso, parseOffDays } from './days'
-import '../newsletter/newsletter.css'
 import { loadSchool, saveSchool } from '../../lib/school'
 import { loadRoster } from '../../lib/roster'
 import { htmlToHwpx } from '../../lib/hwp'

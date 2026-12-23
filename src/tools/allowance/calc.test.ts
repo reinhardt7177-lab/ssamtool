@@ -1,4 +1,4 @@
-// 실행: node src/tools/allowance/calc.test.ts
+// 실행: npm test
 import assert from 'node:assert'
 import { calcAll, taxOf } from './calc.ts'
 

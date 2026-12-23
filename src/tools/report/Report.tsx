@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { DocTool, S, lines } from '../../components/DocTool'
 import { parsePasted } from '../../lib/table'
 import { loadSchool } from '../../lib/school'
+import { useSaved } from '../../lib/saved'
 
 const SAMPLE = {
   title: '2026학년도 4학년 현장체험학습 결과보고', period: '2026. 11. 20.(금) 09:00~15:00', target: '4학년 학생 112명, 인솔 교사 6명',
@@ -23,7 +24,7 @@ function surveyStats(text: string) {
 }
 
 export function Report() {
-  const [f, setF] = useState(SAMPLE)
+  const [f, setF] = useSaved('report/f', SAMPLE)
   const set = (k: keyof typeof SAMPLE, v: string) => setF(p => ({ ...p, [k]: v }))
   const stats = useMemo(() => surveyStats(f.survey), [f.survey])
   const field = (k: keyof typeof SAMPLE, label: string, rows = 0) => (

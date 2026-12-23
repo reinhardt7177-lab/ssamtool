@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { DocTool, lines } from '../../components/DocTool'
 import { check } from '../gongmunCheck/rules'
 import { draftText } from './draft'
+import { useSaved } from '../../lib/saved'
 
 const SAMPLE = {
   to: '내부결재', title: '2026학년도 4학년 현장체험학습 실시 계획', related: '○○초등학교-1234(2026.10.5.)',
@@ -11,7 +12,7 @@ const SAMPLE = {
 }
 
 export function GongmunDraft() {
-  const [f, setF] = useState(SAMPLE)
+  const [f, setF] = useSaved('gongmun-draft/f', SAMPLE)
   const set = (k: keyof typeof SAMPLE, v: string) => setF(p => ({ ...p, [k]: v }))
   const text = useMemo(() => draftText({ to: f.to, title: f.title, related: lines(f.related), purpose: f.purpose.trim(), items: lines(f.items), more: lines(f.more), attach: lines(f.attach) }), [f])
   const left = check(text).filter(i => i.level === 'suggest' || i.after === null)

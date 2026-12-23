@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { downloadBlob } from '../lib/files'
 import { htmlToHwpx } from '../lib/hwp'
-import '../tools/newsletter/newsletter.css'
 
 // 서류 미리보기 공통 모양 (인쇄·한글 저장 모두 인라인 스타일을 그대로 쓴다)
 export const S = {

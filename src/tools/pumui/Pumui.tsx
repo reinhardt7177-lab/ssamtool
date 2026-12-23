@@ -4,6 +4,7 @@ import { downloadBlob } from '../../lib/files'
 import { htmlToHwpx, hwpText } from '../../lib/hwp'
 import { DropZone } from '../../components/DropZone'
 import { amountOf, basisLine, itemsFromQuote, moneyText, parseItems, pumuiBody, SAMPLE_ITEMS, won, type Item, type Meta } from './items'
+import { useSaved } from '../../lib/saved'
 
 const EMPTY: Item = { name: '', spec: '', unit: '개', qty: 1, price: 0 }
 // 지방계약법 시행령 제30조: 추정가격 2천만 원 이하는 1인 견적 수의계약
@@ -22,12 +23,12 @@ function pumuiHtml(title: string, body: string, items: Item[], total: number) {
 }
 
 export function Pumui() {
-  const [items, setItems] = useState<Item[]>(SAMPLE_ITEMS)
-  const [isSample, setIsSample] = useState(true)
+  const [items, setItems] = useSaved<Item[]>('pumui/items', SAMPLE_ITEMS)
+  const [isSample, setIsSample] = useSaved('pumui/isSample', true)
   const [paste, setPaste] = useState('')
   const [pasteMsg, setPasteMsg] = useState('')
-  const [budget, setBudget] = useState('300000')
-  const [meta, setMeta] = useState<Meta>({ title: '', purpose: '4학년 수업 자료 제작', account: '', method: '학교장터(S2B) 구매', due: '', related: '' })
+  const [budget, setBudget] = useSaved('pumui/budget', '300000')
+  const [meta, setMeta] = useSaved<Meta>('pumui/meta', { title: '', purpose: '4학년 수업 자료 제작', account: '', method: '학교장터(S2B) 구매', due: '', related: '' })
   const [copied, setCopied] = useState('')
 
   const total = items.reduce((s, i) => s + amountOf(i), 0)

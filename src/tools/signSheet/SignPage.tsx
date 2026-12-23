@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SignPad, type SignPadHandle } from '../../components/SignPad'
+import { useRoute } from '../../lib/route'
 import { addSign, getSheet, type AddResult, type SheetInfo } from '../../lib/sign'
-import './sign.css'
 
 // 이 폰에서 지난번에 적은 이름·소속을 기억해 다음 서명부에서 다시 적지 않게 한다 (폰 안에만 저장)
 const ME = 'ssamtool.signer.v1'
@@ -17,8 +17,14 @@ const WHY: Record<Exclude<AddResult, 'ok'>, string> = {
   bad_info: '적은 내용이 너무 길어요. 40자 안으로 줄여 주세요.',
 }
 
+// 주소(#/sign/번호)에서 서명부 번호를 읽는다. 번호가 바뀌면 화면을 새로 그린다
+export function SignRoute() {
+  const id = useRoute().slice(5)
+  return <SignPage key={id} id={id} />
+}
+
 // 참석자가 폰으로 여는 화면: 책상 위 서류 한 장에 이름을 고르고 서명한다
-export function SignPage({ id }: { id: string }) {
+function SignPage({ id }: { id: string }) {
   const [sheet, setSheet] = useState<SheetInfo | null | 'loading' | 'error'>('loading')
   const me = useRef(loadMe()).current
   const [name, setName] = useState(me.name)

@@ -4,7 +4,6 @@ import { baseName } from '../../lib/files'
 import { fill, parseFile, parsePasted, type Table } from '../../lib/table'
 import { loadRoster, saveRoster } from '../../lib/roster'
 import { margins, PAGE_H, PAGE_W, SHEETS, type Sheet } from './sheets'
-import './labels.css'
 
 type Layout = 'text' | 'photo-left' | 'photo-top'
 interface Line { text: string; size: number; bold: boolean }
