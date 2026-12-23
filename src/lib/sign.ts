@@ -33,3 +33,12 @@ export const removeSign = (id: string, key: string, name?: string) =>
   rpc<boolean>('ssam_sign_remove', { p_id: id, p_owner_key: key, p_name: name ?? null })
 
 export const signLink = (id: string) => `${location.origin}${location.pathname}#/sign/${id}`
+
+// 받아 둔 서명에 새로 온 서명만 더한다.
+// 서버가 비었거나(7일 뒤 자동 삭제, 다른 탭에서 끝냄) 이상한 값을 줘도 이미 받은 서명은 지우지 않는다
+export function mergeSigns(local: Entry[], got: unknown): Entry[] {
+  if (!Array.isArray(got)) return local
+  const known = new Set(local.map(e => e.name))
+  const add = (got as Entry[]).filter(e => e && typeof e.name === 'string' && typeof e.image === 'string' && e.image.startsWith('data:image/png;base64,') && !known.has(e.name))
+  return add.length ? [...local, ...add] : local
+}

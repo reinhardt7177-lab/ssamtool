@@ -5,7 +5,7 @@ import { build } from 'esbuild'
 const files = readdirSync('src', { recursive: true }).map(f => 'src/' + String(f).replaceAll('\\', '/')).filter(f => f.endsWith('.test.ts'))
 const outdir = 'node_modules/.tmp/tests'
 rmSync(outdir, { recursive: true, force: true })
-await build({ entryPoints: files, outdir, outbase: 'src', bundle: true, platform: 'node', format: 'esm', packages: 'external', outExtension: { '.js': '.mjs' }, logLevel: 'error' })
+await build({ entryPoints: files, outdir, outbase: 'src', bundle: true, platform: 'node', format: 'esm', packages: 'external', jsx: 'automatic', outExtension: { '.js': '.mjs' }, logLevel: 'error' })
 let failed = 0
 for (const f of files) {
   try { await import(`../${outdir}/${f.slice(4, -3)}.mjs`); console.log('통과', f) } catch (e) { failed++; console.error('실패', f, '\n', e) }

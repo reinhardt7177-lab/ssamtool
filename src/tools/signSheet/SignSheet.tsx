@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type FocusEvent, type KeyboardEvent as ReactKey } from 'react'
-import { createPortal } from 'react-dom'
-import qrcode from 'qrcode-generator'
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FocusEvent, type KeyboardEvent as ReactKey } from 'react'
 import { DocTool, S } from '../../components/DocTool'
+import { Qr, SignWall } from '../../components/SignQr'
 import { extOf } from '../../lib/files'
 import { hwpText } from '../../lib/hwp'
 import { loadSchool } from '../../lib/school'
-import { createSheet, listSigns, removeSign, signLink, type Entry } from '../../lib/sign'
+import { createSheet, listSigns, mergeSigns as merge, removeSign, signLink, type Entry } from '../../lib/sign'
 import { parseFile } from '../../lib/table'
 
 // 서류 틀: 제목 말과 기본으로 받을 항목만 다르다. 협의록 서명란은 이름·서명을 두 줄로 나란히 놓는다
@@ -50,17 +49,6 @@ async function namesFromFile(file: File): Promise<string[]> {
   return namesFromRows(t.rows)
 }
 
-function Qr({ text }: { text: string }) {
-  const d = useMemo(() => {
-    const q = qrcode(0, 'M'); q.addData(text); q.make()
-    const n = q.getModuleCount()
-    let path = ''
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) path += `M${c} ${r}h1v1h-1z`
-    return { n, path }
-  }, [text])
-  return <svg className="sg-qr" viewBox={`-2 -2 ${d.n + 4} ${d.n + 4}`} role="img" aria-label="서명 링크 QR"><rect x="-2" y="-2" width={d.n + 4} height={d.n + 4} fill="#fff" /><path d={d.path} fill="#141414" /></svg>
-}
-
 export function SignSheet() {
   const [s, setS] = useState<State>(load)
   const [past, setPast] = useState<Past[]>(loadPast)
@@ -75,15 +63,6 @@ export function SignSheet() {
   const dragFrom = useRef<number | null>(null)
   const upd = (p: Partial<State>) => setS(x => ({ ...x, ...p }))
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(s)) } catch { setMsg('브라우저 저장 공간이 가득 찼어요. 서명은 화면에 남아 있으니 지금 인쇄하거나 저장해 주세요.') } }, [s])
-  // 서버가 비었거나(7일 뒤 자동 삭제, 다른 탭에서 끝냄) 이상한 값을 줘도 이미 받은 서명은 지우지 않는다
-  const merge = (local: Entry[], got: unknown): Entry[] => {
-    if (!Array.isArray(got)) return local
-    const fresh = (got as Entry[]).filter(e => e && typeof e.name === 'string' && typeof e.image === 'string' && e.image.startsWith('data:image/png;base64,'))
-    const known = new Set(local.map(e => e.name))
-    const add = fresh.filter(e => !known.has(e.name))
-    return add.length ? [...local, ...add] : local
-  }
-
   const fields = split(s.fields).slice(0, 5).map(f => f.slice(0, 12))
   const names = clean(s.names.split('\n'))
   const setNames = (list: string[]) => upd({ names: clean(list).join('\n') })
@@ -110,12 +89,7 @@ export function SignSheet() {
     const t = setTimeout(() => s.entries.forEach(e => seen.current.add(e.name)), 900) // 번지는 동안은 새 서명으로 둔다
     return () => clearTimeout(t)
   }, [s.entries])
-  useEffect(() => {
-    if (!big) return
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false) }
-    addEventListener('keydown', esc)
-    return () => removeEventListener('keydown', esc)
-  }, [big])
+  const closeBig = useCallback(() => setBig(false), [])
 
   const start = async () => {
     if (!s.title.trim()) { setMsg('제목을 먼저 적어 주세요.'); return }
@@ -310,18 +284,7 @@ export function SignSheet() {
         {msg && <p className="note" aria-live="polite">{msg}</p>}
       </section>
 
-      {/* 파일철이 3D로 기울어 있어 그 안에서는 화면 전체를 덮지 못한다. body에 바로 붙인다 */}
-      {big && live && createPortal(
-        <div className="sg-wall no-print" role="dialog" aria-label="서명 QR" onClick={() => setBig(false)}>
-          <div className="sg-wall-card">
-            <div className="sg-kicker">SIGN-IN SHEET<span>폰 카메라로 찍어 주세요</span></div>
-            <h2>{s.title}</h2>
-            <Qr text={link} />
-            <div className="sg-wall-count"><b className="num">{signedCount}</b>{names.length ? <span className="num"> / {names.length}명</span> : <span>명</span>} 서명</div>
-            <p className="sg-wall-last">{s.entries.slice(-6).reverse().map(e => e.name).join(' · ') || '첫 서명을 기다리고 있어요'}</p>
-          </div>
-          <span className="sg-wall-close">화면을 누르면 닫혀요</span>
-        </div>, document.body)}
+      {big && live && <SignWall title={s.title} link={link} entries={s.entries} total={names.length} onClose={closeBig} />}
     </>
   )
 

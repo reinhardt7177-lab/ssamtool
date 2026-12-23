@@ -66,7 +66,7 @@ export function parseItems(text: string): { items: Item[]; skipped: number } {
           const pair = Math.abs(a * b - c) <= 1 ? [a, b] : Math.abs(a * c - b) <= 1 ? [a, c] : Math.abs(b * c - a) <= 1 ? [b, c] : null
           if (pair) { qty = Math.min(...pair); price = Math.max(...pair) }
         }
-        const short = texts.find((t, i) => i > 0 && t.length <= 3)
+        const short = texts.find((t, i) => i > 0 && UNITS.test(t)) ?? texts.find((t, i) => i > 0 && t.length <= 3)
         it = { name: texts[0], spec: texts.find((t, i) => i > 0 && t !== short) ?? '', unit: short ?? '개', qty, price }
       }
     }

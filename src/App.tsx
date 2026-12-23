@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
+import { JobsHome } from './job/JobsHome'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { lazyTool } from './lib/lazyTool'
 import { useRoute } from './lib/route'
@@ -34,6 +35,8 @@ const SCREENS: Record<string, ComponentType> = {
   'counsel-week': lazyTool(() => import('./tools/counselWeek/CounselWeek').then(m => m.CounselWeek)),
   'safety-hours': lazyTool(() => import('./tools/safetyHours/SafetyHours').then(m => m.SafetyHours)),
 }
+
+const JobScreen = lazy(() => import('./job/JobScreen').then(m => ({ default: m.JobScreen })))
 
 const vars = (o: Record<string, string>) => o as React.CSSProperties
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -73,7 +76,7 @@ function useLenis() {
   useEffect(() => {
     if (reduce()) return
     // 표·미리보기·글상자처럼 안에서 따로 스크롤되는 곳은 Lenis가 건드리지 않는다
-    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .sh-list, .cw-notice, .pm-body, .sign-pad') })
+    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .sh-list, .cw-notice, .pm-body, .sign-pad, .minis') })
     let id = 0
     const raf = (t: number) => { lenis.raf(t); id = requestAnimationFrame(raf) }
     id = requestAnimationFrame(raf)
@@ -86,16 +89,19 @@ function useLenis() {
 export default function App() {
   const route = useRoute()
   const found = findTool(route)
+  const jobId = route.match(/^job\/(\w+)$/)?.[1]
   useLenis()
 
   return (
     <div className="desk">
       <header className="topbar no-print">
-        {found ? <a className="back" href="#">← 전체 파일철</a> : <span />}
+        {found || jobId ? <a className="back" href="#">← 전체 파일철</a> : <span />}
         <a className="brand" href="#">Ssamtool</a>
-        <span className="safe">{found?.tool.id === 'sign-sheet' ? '이 도구는 서명을 받는 동안에만 서버를 써요' : '파일과 명단은 이 브라우저 안에서만 처리돼요'}</span>
+        <span className="safe">{found?.tool.id === 'sign-sheet' ? '이 도구는 서명을 받는 동안에만 서버를 써요' : jobId ? '폰 서명을 받을 때만 서버를 써요' : '파일과 명단은 이 브라우저 안에서만 처리돼요'}</span>
       </header>
-      {found && SCREENS[found.tool.id] ? <Case key={found.tool.id} areaId={found.area.id} toolId={found.tool.id} /> : <Home />}
+      {found && SCREENS[found.tool.id] ? <Case key={found.tool.id} areaId={found.area.id} toolId={found.tool.id} />
+        : jobId ? <ErrorBoundary><Suspense fallback={<p className="job-say">여는 중…</p>}><JobScreen key={jobId} id={jobId} /></Suspense></ErrorBoundary>
+        : <Home />}
     </div>
   )
 }
@@ -262,9 +268,6 @@ function Home() {
     clearTimeout(hoverTimer.current)
     if (i !== null && matchMedia('(hover: hover)').matches) hoverTimer.current = window.setTimeout(() => setOpen(AREAS[i].id), 200)
   }
-  const all = AREAS.flatMap(a => a.tools)
-  const ready = all.filter(t => t.status === 'ready').length
-
   // 처음 등장(제목 글자가 솟고 띠가 크게 날아와 쌓이는 것)은 CSS 애니메이션으로 한다.
   // 띠에는 마우스용 CSS 전환이 있어 GSAP 값이 남으면 띠가 확대된 채 멈출 수 있었다.
 
@@ -278,17 +281,16 @@ function Home() {
     const others = [...document.querySelectorAll('.band')].filter(b => b !== picked)
     const tl = gsap.timeline({ onComplete: () => { location.hash = `/${id}` } })
     tl.to('.hero .ch', { yPercent: 100, duration: .45, stagger: -.004, ease: 'power2.in' }, 0)
-      .to('.hero p', { y: 32, opacity: 0, duration: .4, ease: 'power2.in' }, 0)
       .to(others, { yPercent: 120, opacity: 0, duration: .75, stagger: .06, ease: 'power2.out' }, 0)
       .to(picked, { y: -40, duration: .75, ease: 'power2.out' }, 0)
   })
 
   return (
     <div ref={scope}>
-      <header className="hero">
+      <header className="hero home-hero">
         <h1><Split text="Teacher's Files" /><span className="ko"><Split text="선생님 잡업무 파일철" /></span></h1>
-        <p>공문·품의·가정통신문·라벨 출력까지, 학교 잡업무를 색깔 파일철에 모았어요. 지금 {ready}개 도구를 쓸 수 있어요.{all.length > ready ? ` ${all.length - ready}개는 만들고 있어요.` : ''}</p>
       </header>
+      <JobsHome />
       <div className="bands-stack" onMouseLeave={() => hoverBand(null)}>
         {AREAS.map((a, i) => (
           <Band key={a.id} a={a} i={i} open={open === a.id} hover={hover}

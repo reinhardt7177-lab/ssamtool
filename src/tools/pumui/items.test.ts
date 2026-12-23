@@ -13,3 +13,6 @@ assert.deepEqual([swap.qty, swap.price], [10, 5800])
 // 금액이 맞지 않는 줄은 넣지 않는다
 assert.equal(parseItems('품명\t규격\t수량\t단가\t금액\n밀린줄\t4색\t10\t5,800\t99').items.length, 0)
 assert.equal(moneyText(160300), '금160,300원(금일십육만삼백원)')
+// 짧은 규격이 앞에 있어도 단위 말을 단위로 읽는다
+const [bag] = parseItems('비닐봉투\t대형\t묶음\t2\t3000').items
+assert.deepEqual([bag.spec, bag.unit], ['대형', '묶음'])

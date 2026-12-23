@@ -6,6 +6,7 @@ import './index.css'
 import './tools/newsletter/newsletter.css'
 import './tools/labels/labels.css'
 import './tools/signSheet/sign.css'
+import './job/job.css'
 import { Root } from './Root'
 import { keepOffline } from './lib/offline'
 

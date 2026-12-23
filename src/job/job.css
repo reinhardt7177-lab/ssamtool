@@ -1,0 +1,131 @@
+/* 업무 한 건: 큰 종이에 바로 쓰고, 옆의 작은 서류들이 함께 바뀐다 */
+.job-title { font-size: clamp(2.6rem, 1.4rem + 4.2vw, 6rem); margin-bottom: 14px }
+.job-say { margin: 0 0 28px; font-family: var(--serif); font-size: 17px; line-height: 28px; color: #c9c7c3 }
+.job-say b { color: #ffe927 } .job-say a { color: #fff }
+.job-folder { background: var(--c); color: var(--ci); border-radius: 6px; padding: 32px; display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); gap: 32px; align-items: start }
+.doc-sheet { width: 640px; min-height: 800px; background: #fff; color: #111; padding: 62px 52px; text-align: left; word-break: keep-all }
+.big { position: relative; min-width: 0 }
+.big > .page { border-radius: 2px; animation: deal .4s var(--ease) }
+@keyframes deal { from { transform: translateX(26px) rotate(.7deg) } }
+.big .doc-sheet { zoom: var(--zb, 1); border-radius: 2px }
+.mini .doc-sheet { zoom: var(--zm, .36); position: absolute; top: 0; left: 0 }
+.big .paperclip { top: -18px; left: 44px; color: #c9ccd4; z-index: 2 }
+
+/* 형광펜 = 여러 서류가 같이 쓰는 값, 파란 점선 = 이 서류에서만 다른 값 */
+.f { background: linear-gradient(transparent 52%, #fff04d 52%, #fff04d 94%, transparent 94%); border: 0; padding: 0 1px; font: inherit; color: inherit; line-height: inherit; text-align: inherit; letter-spacing: inherit }
+.f.mine { background: #dbe6f6; border-bottom: 2px dashed #1d5fbf }
+.big span.f[contenteditable] { cursor: text }
+.big button.f { cursor: pointer; display: inline; user-select: text }
+.big .f:is([contenteditable], button):hover { background: #fff04d }
+.big :is(.f, .long, .who):focus { outline: 2px solid #111; outline-offset: 2px; background: #fff }
+.big .f:focus:not(.mine) { background: #fff04d }
+.f:empty:not([data-ask=""]), .long:empty { background: #ffe3df; padding: 0 6px }
+.f:empty::before, .long:empty::before { content: attr(data-ask); color: #a3161b }
+.f:empty[data-ask="자동 계산"] { background: #efede7 } .f:empty[data-ask="자동 계산"]::before { color: #66625a }
+.f[contenteditable][data-ask=""]:empty { display: inline-block; min-width: 26px; min-height: 1.2em; background: #f3f1ec }
+.long { display: block; margin: 0 0 6pt 13pt; white-space: pre-wrap; min-height: 1.6em }
+.long:empty { width: fit-content }
+.who { display: block; min-height: 1.6em } .who.none::before { content: attr(data-ask); color: #8a867d } .who.none:not(:empty)::before { content: none }
+.big tr:has(.who.none) + tr .who.none:not(:focus)::before { color: transparent }
+.job-items .tool { border: 0; padding: 0 0 0 8px; white-space: nowrap; vertical-align: middle; width: 58px }
+.job-items .tool small { font-size: 11px; color: var(--muted) }
+.job-items .tool input { width: 17px; height: 17px; margin: 0 4px 0 2px; vertical-align: middle; accent-color: #111 }
+.job-items .tool button { border: 0; background: none; width: 26px; height: 26px; font-size: 18px; line-height: 1; color: #5d5a52; vertical-align: middle; border-radius: 4px }
+.job-items .tool button:hover { background: #ffe3df; color: #a3161b }
+.job-add { display: flex; gap: 10px; align-items: center; margin: 0 0 14px; font: 12px/18px var(--font); color: var(--muted) }
+
+.minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; min-width: 0 }
+.minis.few { grid-template-columns: minmax(0, 1fr) }
+.mini { position: relative; cursor: pointer; min-width: 0 }
+.mini .page { height: 0; padding-bottom: 122%; position: relative; overflow: hidden; background: #fff; border-radius: 2px; transition: transform .35s var(--ease) }
+.mini:hover .page { transform: translateY(-6px) }
+.mini[aria-pressed=true] .page { box-shadow: 0 0 0 4px var(--ring, #ffe927) }
+.job-folder[style*="#ffe927"] { --ring: #111 }
+.mini:focus-visible { outline: 2px solid currentColor; outline-offset: 8px }
+.cap { display: flex; justify-content: space-between; gap: 4px 8px; align-items: baseline; margin-top: 10px; font-size: 15px; line-height: 20px }
+.cap span { font-size: 13px; white-space: nowrap }
+.cap span.left { background: #fff; color: #a3161b; padding: 0 6px; border-radius: 3px; font-weight: 600 }
+@keyframes ink-hit { 0%, 45% { background-color: #ff8fb3 } }
+@keyframes hop { 30% { transform: translateY(-10px) rotate(-.8deg) } }
+.mini.hit .now { animation: ink-hit 1.5s ease-out }
+.mini.hit .page { animation: hop .55s var(--ease) }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px }
+.bar .btn { height: 40px; color: var(--text) } .bar .btn.primary { color: #fff }
+.bar p { margin: 0; font-size: 14px; flex: 1 1 200px }
+.bar.quiet { margin-top: 12px; gap: 6px 20px }
+.bar.quiet button { border: 0; background: none; color: inherit; padding: 6px 0; font-size: 13.5px; text-decoration: underline; text-underline-offset: 4px }
+.bar.quiet button:disabled { opacity: .55; text-decoration: none }
+
+.slip { position: absolute; z-index: 9; background: #fffcf9; color: var(--text); border: 2px solid #111; border-radius: 4px; padding: 16px; display: grid; gap: 12px; width: 280px }
+.slip label { display: grid; gap: 4px; font-size: 13px; font-weight: 500 }
+.slip :is(input, select) { height: 38px; border: 1px solid var(--control); border-radius: 4px; padding: 0 8px; width: 100%; min-width: 0; background: #fff }
+.slip .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.slip-own { border: 0; background: none; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 2px }
+.own-chip { position: absolute; right: 10px; z-index: 8; display: flex; align-items: center; gap: 10px; background: #111; color: #fff; border-radius: 4px; padding: 5px 6px 5px 12px; font-size: 13px }
+.own-chip button { border: 0; border-radius: 3px; background: #ffe927; color: #000; padding: 4px 10px; font-weight: 600 }
+
+.job-sign { background: #fffcf9; color: var(--text); border-radius: 2px; padding: 18px 20px; margin-bottom: 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center }
+.job-sign:has(.sg-qr-btn) { grid-template-columns: 132px minmax(0, 1fr); padding-left: 84px }
+.job-sign b { font-size: 16px } .job-sign p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--muted) } .job-sign .row { margin-top: 10px; gap: 8px }
+.job-sign:not(:has(.sg-qr-btn)) > div:first-child { padding-left: 64px }
+.job-sign :is(details, .wide) { grid-column: 1 / -1 } .job-sign summary { cursor: pointer; font-size: 13px }
+
+/* 홈 */
+.home-hero { padding: 44px 0 34px } .home-hero h1 { font-size: clamp(56px, 8.4vw, 140px) }
+.jobs { background: var(--paper); color: #111; border-radius: 4px; padding: 26px 34px 30px; margin-bottom: 34px; animation: nudge-up .8s cubic-bezier(.33, 1, .68, 1) backwards }
+.jobs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 18px }
+.jobs-head h2 { margin: 0; font-family: var(--display-ko); font-weight: 400; font-size: 34px; line-height: 40px }
+.jobs-head p { margin: 0; color: var(--muted); font-size: 15px }
+.jobs-row { display: flex; flex-wrap: wrap; gap: 16px }
+.jobs-row > * { flex: 1 1 380px; min-width: 0 }
+.job { text-align: left; text-decoration: none; border-radius: 4px; padding: 20px 22px; min-height: 178px; display: flex; flex-direction: column; background: var(--c); color: var(--ci); transition: transform .35s var(--ease) }
+a.job:hover { transform: translateY(-5px) }
+.job > b { font-family: var(--serif); font-size: 23px; line-height: 31px }
+.job > span { font-size: 14.5px; line-height: 22px; margin-top: 4px }
+.job em { font-style: normal; margin-top: auto; padding-top: 16px; font-size: 14.5px; font-weight: 600 }
+.job.new { background: none; color: #111; border: 1.5px dashed var(--faint) }
+.job-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px }
+.jobs-row.first .job-kinds { grid-template-columns: repeat(4, 1fr); gap: 12px }
+.job-kinds button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border: 0; border-radius: 4px; background: var(--c); color: var(--ci); padding: 11px 14px; font-weight: 600; font-size: 15px; text-align: left; transition: transform .35s var(--ease) }
+.jobs-row.first .job-kinds button { flex-direction: column; justify-content: space-between; min-height: 104px; padding: 16px 18px; font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 28px }
+.job-kinds button:hover { transform: translateY(-3px) }
+.job-kinds small { font: 500 13px/18px var(--font); white-space: nowrap }
+.job-ex { align-self: start; border: 0; background: none; padding: 10px 0 0; margin-top: auto; font-size: 14px; text-decoration: underline; text-underline-offset: 4px }
+
+@media (max-width: 1100px) {
+  .job-folder { grid-template-columns: minmax(0, 1fr); padding: 22px; gap: 26px }
+  .big { order: 2 }
+  .minis, .minis.few { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px }
+  .cap { display: grid; font-size: 14px } .cap span { justify-self: start }
+}
+@media (max-width: 860px) {
+  .job-case { padding-top: 24px }
+  .job-folder { padding: 14px; gap: 16px }
+  .minis { display: flex; overflow-x: auto; gap: 14px; padding: 6px 18px 8px; margin: 0 -14px; scrollbar-width: none }
+  .mini { flex: 0 0 116px }
+  .big .doc-sheet { width: 100%; min-height: 0; padding: 34px 20px 28px }
+  .big .doc-sheet > div { font-size: 15px !important }
+  .big .doc-sheet :is(th, td) { padding: 6px 5px !important; font-size: 13px }
+  .big .doc-sheet { overflow-x: auto; padding-inline: 14px }
+  .big .job-items :is(th, td) { white-space: nowrap; padding-inline: 4px !important; font-size: 12.5px } .big .job-items td:first-child { white-space: normal }
+  .job-items .tool { width: auto !important; padding-left: 2px !important } .job-items .tool input { margin: 0 }
+  .big .paperclip { display: none }
+  .big .f:is([contenteditable], button) { padding-block: 3px }
+  .job-add { flex-wrap: wrap }
+  .job-items .tool { width: 50px }
+  .job-sign, .job-sign:has(.sg-qr-btn) { grid-template-columns: minmax(0, 1fr); padding: 16px } .job-sign:not(:has(.sg-qr-btn)) > div:first-child { padding-left: 0 } .job-sign .sg-qr-btn { width: 150px }
+  .own-chip { position: fixed; top: 68px !important; left: 12px; right: 12px; justify-content: space-between; z-index: 30 }
+  .home-hero { padding: 24px 0 } .jobs { padding: 20px 16px }
+  .jobs-row > * { flex-basis: 100% }
+  .jobs-row.first .job-kinds { grid-template-columns: 1fr 1fr } .jobs-row.first .job-kinds button { font-size: 18px; line-height: 25px; padding: 14px }
+}
+@media (max-width: 480px) { .job.new { padding: 16px 14px } .jobs-row:not(.first) .job-kinds { grid-template-columns: 1fr } }
+@media (prefers-reduced-motion: reduce) { .jobs, .big > .page, .mini.hit .page, .mini.hit .now { animation: none } }
+@media print {
+  .job-case { padding: 0 }
+  .job-folder { display: block; background: none; padding: 0 }
+  .big > .page { animation: none }
+  .big .doc-sheet { zoom: 1; width: auto; min-height: 0; padding: 0 }
+  .f, .f.mine, .f:empty, .long:empty { background: none !important; border: 0 } .f:empty::before, .long:empty::before, .who::before { content: none !important }
+}
