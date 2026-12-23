@@ -121,7 +121,7 @@ export const AREAS: Area[] = [
     short: '학부모',
     desc: '가정통신문을 쓰고, 회신서를 걷고, 상담주간 시간을 나눠요. 학부모와 주고받는 종이를 한곳에서 처리해요.',
     color: '#e8571b',
-    ink: '#ffffff',
+    ink: '#000000',
     en: 'Families',
     name: '학부모 소통',
     tools: [

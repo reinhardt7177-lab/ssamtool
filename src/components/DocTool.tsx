@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { downloadBlob } from '../lib/files'
 import { htmlToHwpx } from '../lib/hwp'
 import { S } from './docStyle'
+import { Preview } from './Preview'
 
 export { S }
 
@@ -36,9 +37,7 @@ export function DocTool({ form, children, fileName, text }: { form: ReactNode; c
           <p className="note" aria-live="polite">{msg || '인쇄 창에서 배율 100%, 머리글·바닥글 끄기로 설정하세요.'}</p>
         </section>
       </div>
-      <div className="nl-preview">
-        <div className="nl-sheet" ref={sheet}><div style={S.doc}>{children}</div></div>
-      </div>
+      <Preview sheet={sheet}><div style={S.doc}>{children}</div></Preview>
     </div>
   )
 }

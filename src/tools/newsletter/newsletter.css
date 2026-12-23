@@ -1,4 +1,4 @@
-.nl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, 0.95fr); gap: var(--gap); align-items: start }
+.nl { display: grid; grid-template-columns: minmax(0, .9fr) minmax(480px, 1.1fr); gap: var(--gap); align-items: start }
 .nl textarea { resize: vertical }
 .tpl-tabs { display: flex; flex-wrap: wrap; gap: 6px }
 .tpl-tab { height: 32px; padding: 0 12px; border-radius: var(--radius-control); border: 1px solid var(--control); background: var(--surface); font-weight: 500 }
@@ -8,8 +8,15 @@
 .kv-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 6px; align-items: center }
 .kv-row input { height: 34px; border: 1px solid var(--control); border-radius: var(--radius-control); padding: 0 9px; background: var(--surface); font-weight: 400; min-width: 0 }
 
-.nl-preview { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; padding: 12px; background: var(--active); border-radius: var(--radius-card); display: grid; justify-items: center }
-.nl-sheet { width: 210mm; min-height: 297mm; padding: 15mm 18mm; background: #fff; zoom: .6; flex: none }
+@media (max-width: 600px) {
+  .kv-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 10px }
+  .kv-row > :nth-child(2) { grid-row: 2; grid-column: 1 / -1 }
+}
+
+.nl-zoom { display: none }
+@media (max-width: 860px) { .nl-zoom { display: inline-flex; justify-self: end; position: sticky; right: 0; margin-bottom: 10px } }
+.nl-preview { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; padding: 16px; background: var(--active); border-radius: var(--radius-card); display: grid; justify-items: safe center }
+.nl-sheet { width: 210mm; min-height: 297mm; padding: 15mm 18mm; background: #fff; zoom: var(--z, .6); flex: none }
 
 @media (max-width: 1200px) { .nl { grid-template-columns: 1fr } .nl-preview { position: static; max-height: none } }
 @media print {

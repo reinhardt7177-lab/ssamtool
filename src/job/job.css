@@ -1,5 +1,5 @@
 /* 업무 한 건: 큰 종이에 바로 쓰고, 옆의 작은 서류들이 함께 바뀐다 */
-.job-title { font-size: clamp(2.6rem, 1.4rem + 4.2vw, 6rem); margin-bottom: 14px }
+.job-title { margin-bottom: 14px }
 .job-say { margin: 0 0 28px; font-family: var(--serif); font-size: 17px; line-height: 28px; color: #c9c7c3 }
 .job-say b { color: #ffe927 } .job-say a { color: #fff }
 .job-folder { background: var(--c); color: var(--ci); border-radius: 6px; padding: 32px; display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); gap: 32px; align-items: start }
@@ -9,7 +9,7 @@
 @keyframes deal { from { transform: translateX(26px) rotate(.7deg) } }
 .big .doc-sheet { zoom: var(--zb, 1); border-radius: 2px }
 .mini .doc-sheet { zoom: var(--zm, .36); position: absolute; top: 0; left: 0 }
-.big .paperclip { top: -18px; left: 44px; color: #c9ccd4; z-index: 2 }
+.big .paperclip { top: -18px; left: 44px; right: auto; z-index: 2 }
 
 /* 형광펜 = 여러 서류가 같이 쓰는 값, 파란 점선 = 이 서류에서만 다른 값 */
 .f { background: linear-gradient(transparent 52%, #fff04d 52%, #fff04d 94%, transparent 94%); border: 0; padding: 0 1px; font: inherit; color: inherit; line-height: inherit; text-align: inherit; letter-spacing: inherit }
@@ -40,7 +40,7 @@
 .mini .page { height: 0; padding-bottom: 122%; position: relative; overflow: hidden; background: #fff; border-radius: 2px; transition: transform .35s var(--ease) }
 .mini:hover .page { transform: translateY(-6px) }
 .mini[aria-pressed=true] .page { box-shadow: 0 0 0 4px var(--ring, #ffe927) }
-.job-folder[style*="#ffe927"] { --ring: #111 }
+.job-folder:is([style*="#ffe927"], [style*="#ff8fb3"]) { --ring: #111 }
 .mini:focus-visible { outline: 2px solid currentColor; outline-offset: 8px }
 .cap { display: flex; justify-content: space-between; gap: 4px 8px; align-items: baseline; margin-top: 10px; font-size: 15px; line-height: 20px }
 .cap span { font-size: 13px; white-space: nowrap }
@@ -86,12 +86,15 @@ a.job:hover { transform: translateY(-5px) }
 .job em { font-style: normal; margin-top: auto; padding-top: 16px; font-size: 14.5px; font-weight: 600 }
 .job.new { background: none; color: #111; border: 1.5px dashed var(--faint) }
 .job-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px }
-.jobs-row.first .job-kinds { grid-template-columns: repeat(4, 1fr); gap: 12px }
+.jobs-row.first .job-kinds { grid-template-columns: repeat(4, 1fr); gap: 16px }
 .job-kinds button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border: 0; border-radius: 4px; background: var(--c); color: var(--ci); padding: 11px 14px; font-weight: 600; font-size: 15px; text-align: left; transition: transform .35s var(--ease) }
-.jobs-row.first .job-kinds button { flex-direction: column; justify-content: space-between; min-height: 104px; padding: 16px 18px; font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 28px }
+.jobs-row.first .job-kinds button { flex-direction: column; align-items: stretch; gap: 0; min-height: 148px; padding: 18px 20px; font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 28px }
 .job-kinds button:hover { transform: translateY(-3px) }
+.jobs-row.first .job.new { border: 0; padding: 0; min-height: 0 }
+.jobs-row.first .job-kinds { margin-top: 0 }
+.job-kinds button > span { font: 500 14px/22px var(--font); margin: 6px 0 18px; flex: 1; word-break: keep-all }
 .job-kinds small { font: 500 13px/18px var(--font); white-space: nowrap }
-.job-ex { align-self: start; border: 0; background: none; padding: 10px 0 0; margin-top: auto; font-size: 14px; text-decoration: underline; text-underline-offset: 4px }
+.job-ex { align-self: start; border: 0; background: none; padding: 16px 0 0; margin-top: auto; font-size: 14px; text-decoration: underline; text-underline-offset: 4px }
 
 @media (max-width: 1100px) {
   .job-folder { grid-template-columns: minmax(0, 1fr); padding: 22px; gap: 26px }

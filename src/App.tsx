@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import { JobsHome } from './job/JobsHome'
+import { Finder } from './components/Finder'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { lazyTool } from './lib/lazyTool'
 import { useRoute } from './lib/route'
@@ -46,13 +47,14 @@ const EASE = 'power3.inOut'
 // 레퍼런스와 같은 짜임(같은 SVG를 왼쪽은 좌우 반전)으로, 곡선 모양은 새로 그렸다.
 const CURVE = 'M0 0C11 0 17.5 3.4 23 11.2L38.6 33C43.6 40.1 50.4 44 62 44H0Z'
 
-function Tag({ href, bg, fg, current, children }: { href: string; bg: string; fg: string; current?: boolean; children: React.ReactNode }) {
+function Tag({ href, bg, fg, current, children }: { href?: string; bg: string; fg: string; current?: boolean; children: React.ReactNode }) {
+  const El = href ? 'a' : 'span'
   return (
-    <a className="tag" href={href} style={vars({ '--bg': bg, '--fg': fg })} aria-current={current ? 'page' : undefined}>
+    <El className="tag" href={href} style={vars({ '--bg': bg, '--fg': fg })} aria-current={current ? 'page' : undefined}>
       <svg className="tag__start" viewBox="0 0 62 44" preserveAspectRatio="none" aria-hidden="true"><path d={CURVE} fill="currentColor" /></svg>
       <span className="tag__mid">{children}</span>
       <svg className="tag__end" viewBox="0 0 62 44" preserveAspectRatio="none" aria-hidden="true"><path d={CURVE} fill="currentColor" /></svg>
-    </a>
+    </El>
   )
 }
 
@@ -95,9 +97,12 @@ export default function App() {
   return (
     <div className="desk">
       <header className="topbar no-print">
-        {found || jobId ? <a className="back" href="#">← 전체 파일철</a> : <span />}
-        <a className="brand" href="#">Ssamtool</a>
+        <div className="topbar-left">
+          {(found || jobId) && <a className="back" href="#">← 전체 파일철</a>}
         <span className="safe">{found?.tool.id === 'sign-sheet' ? '이 도구는 서명을 받는 동안에만 서버를 써요' : jobId ? '폰 서명을 받을 때만 서버를 써요' : '파일과 명단은 이 브라우저 안에서만 처리돼요'}</span>
+        </div>
+        <a className="brand" href="#">Ssamtool</a>
+        <Finder />
       </header>
       {found && SCREENS[found.tool.id] ? <Case key={found.tool.id} areaId={found.area.id} toolId={found.tool.id} />
         : jobId ? <ErrorBoundary><Suspense fallback={<p className="job-say">여는 중…</p>}><JobScreen key={jobId} id={jobId} /></Suspense></ErrorBoundary>
@@ -110,7 +115,6 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
   const area = AREAS.find(a => a.id === areaId)!
   const tool = area.tools.find(t => t.id === toolId)!
   const root = useRef<HTMLDivElement>(null)
-  const [showNext, setShowNext] = useState(false)
   const Screen = SCREENS[toolId]
   const hasDraft = useHasDraft(toolId)
   const [round, setRound] = useState(0) // 처음 상태로 되돌리면 도구를 새로 그린다
@@ -127,19 +131,14 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
     if (!tags) return
     const measure = () => setTagsLen(tags.offsetWidth)
     measure()
+    const now = tags.querySelector<HTMLElement>('[aria-current]') // 폰에서는 옆으로 미는 줄이라 지금 영역이 보이게 맞춘다
+    if (now) tags.scrollLeft = now.offsetLeft - (tags.clientWidth - now.offsetWidth) / 2
     const ro = new ResizeObserver(measure)
     ro.observe(tags)
     return () => ro.disconnect()
   }, [])
   const idx = READY.findIndex(r => r.tool.id === toolId)
   const next = READY[(idx + 1) % READY.length]
-
-  useEffect(() => {
-    const on = () => setShowNext(scrollY > 300)
-    on()
-    addEventListener('scroll', on, { passive: true })
-    return () => removeEventListener('scroll', on)
-  }, [])
 
   // 들어올 때: 파일철이 아래에서 솟고, 표지가 책장처럼 넘어가고, 제목 글자가 왼쪽에서 들어온다
   useGSAP(() => {
@@ -186,10 +185,9 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
         </div>
       </div>
 
-      <a className={`next-card no-print${showNext ? ' show' : ''}`} href={`#/${next.tool.id}`} style={vars({ '--nb': next.area.color, '--ni': next.area.ink })} aria-label={`다음 도구: ${next.tool.name}`}>
-        <b>{next.tool.name}</b>
-        <small>{next.area.en}</small>
-        <span className="go">다음 →</span>
+      <a className="next-band no-print" href={`#/${next.tool.id}`} style={vars({ '--nb': next.area.color, '--ni': next.area.ink })}>
+        <Tag bg={next.area.color} fg={next.area.ink}>{next.tool.name}</Tag>
+        <span className="next-body"><span>{next.tool.summary}</span><b>다음 도구 →</b></span>
       </a>
     </div>
   )
@@ -231,11 +229,13 @@ function Band({ a, i, open, hover, onToggle, onHover, onLeave, onOpenTool }: {
       </div>
       <div className="band-body">
         <button className="band-bar" aria-expanded={open} onClick={onToggle}>
-          <span className="en">{a.name} · {a.en} <span className="chev" aria-hidden="true">‹</span></span>
+          <b>{a.name}</b><span className="en">{a.en}</span>
+          <svg className="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
         </button>
         <div className="band-more" ref={more}>
-          <p className="band-desc">{a.desc}</p>
-          <div className="band-inner">
+          <div className="band-inner" data-n={a.tools.length}>
+            <p className="band-desc">{a.desc}</p>
+            <div className="docs">
             {a.tools.map(t => t.status === 'ready' ? (
               <a key={t.id} className="doc" href={`#/${t.id}`} onClick={e => onOpenTool(e, t.id)}>
                 <b>{t.name}</b>
@@ -249,6 +249,7 @@ function Band({ a, i, open, hover, onToggle, onHover, onLeave, onOpenTool }: {
                 <span className="doc-foot">만드는 중</span>
               </div>
             ))}
+            </div>
           </div>
         </div>
       </div>

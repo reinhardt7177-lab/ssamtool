@@ -141,7 +141,7 @@ function Screen({ first }: { first: Job }) {
       ? <Edit className="f" value={value} onChange={onChange} label={label} ask={ask} onPasteLines={extra} onFocus={() => setFocus(null)} />
       : <span className="f" data-k="items" data-ask={ask}>{value}</span>
     return {
-      get, items: job.items, j: (k, a, b) => josa(get(k), a, b),
+      get, items: job.items, j: (k, a, b) => josa(get(k) || '이름', a, b), // 빈칸이면 '○○ 이름' 안내 문구에 맞춘다
       f: (k, ask) => {
         const F = FIELDS[k], a = ask ?? F.label, text = F.num ? showNum(get(k)) : get(k)
         return edit

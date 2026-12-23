@@ -1,3 +1,4 @@
+import { useFit } from '../../lib/fit'
 import { useEffect, useMemo, useState } from 'react'
 import { DropZone } from '../../components/DropZone'
 import { baseName } from '../../lib/files'
@@ -63,6 +64,7 @@ function loadSettings(): Settings {
 }
 
 export function LabelMaker() {
+  const fit = useFit()
   const [s, setS] = useState<Settings>(loadSettings)
   const [text, setText] = useState(SAMPLE)
   const [header, setHeader] = useState(true)
@@ -261,7 +263,7 @@ export function LabelMaker() {
         </section>
       </div>
 
-      <div className="preview">
+      <div className="preview" ref={fit}>
         {pages.map((page, pi) => (
           <div key={pi} className="sheet" style={{ width: `${PAGE_W}mm`, height: `${PAGE_H}mm`, fontFamily: `"${s.font}", "Malgun Gothic", sans-serif` }}>
             {page.map((row, ci) => {

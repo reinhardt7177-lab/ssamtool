@@ -111,7 +111,7 @@ export function CounselWeek() {
           {loadRoster().length > 0 && <div className="row"><button className="btn small" onClick={() => { setText(loadRoster().map(x => `${x.name}\t`).join('\n')); setIsSample(false); setFixed({}) }}>우리 반 명단으로 채우기</button></div>}
           <p className="note">이름, 희망 요일이나 날짜(월·수, 11/24), 시간(15시 이후, 14:30~15:30), 방법(대면·전화)을 탭이나 | 로 나눠 적으세요. 시간을 안 적으면 아무 때나 괜찮은 것으로 봐요.</p>
           {reqs.length > 0 && (
-            <table className="list">
+            <table className="list cw-wish">
               <thead><tr><th>가정</th><th>읽은 희망</th><th>배정</th></tr></thead>
               <tbody>
                 {reqs.map(r => {

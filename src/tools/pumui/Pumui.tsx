@@ -103,12 +103,12 @@ export function Pumui() {
             <tbody>
               {items.map((it, i) => (
                 <tr key={i}>
-                  <td><input aria-label={`${i + 1}번 품명`} value={it.name} onChange={e => setItem(i, { name: e.target.value })} /></td>
-                  <td><input aria-label={`${i + 1}번 규격`} value={it.spec} onChange={e => setItem(i, { spec: e.target.value })} /></td>
-                  <td><input aria-label={`${i + 1}번 단위`} className="w-unit" value={it.unit} onChange={e => setItem(i, { unit: e.target.value })} /></td>
-                  <td className="num"><input aria-label={`${i + 1}번 수량`} className="w-num" type="number" min="0" step="any" value={it.qty} onChange={e => setItem(i, { qty: Number(e.target.value) || 0 })} /></td>
-                  <td className="num"><input aria-label={`${i + 1}번 단가`} className="w-num" inputMode="numeric" value={won(it.price)} onChange={e => setItem(i, { price: Number(e.target.value.replace(/[^\d]/g, '')) || 0 })} /></td>
-                  <td className="num">{won(amountOf(it))}</td>
+                  <td data-l="품명"><input aria-label={`${i + 1}번 품명`} value={it.name} onChange={e => setItem(i, { name: e.target.value })} /></td>
+                  <td className="wide" data-l="규격"><input aria-label={`${i + 1}번 규격`} value={it.spec} onChange={e => setItem(i, { spec: e.target.value })} /></td>
+                  <td data-l="단위"><input aria-label={`${i + 1}번 단위`} className="w-unit" value={it.unit} onChange={e => setItem(i, { unit: e.target.value })} /></td>
+                  <td className="num" data-l="수량"><input aria-label={`${i + 1}번 수량`} className="w-num w-qty" type="number" min="0" step="any" value={it.qty} onChange={e => setItem(i, { qty: Number(e.target.value) || 0 })} /></td>
+                  <td className="num" data-l="단가"><input aria-label={`${i + 1}번 단가`} className="w-num" inputMode="numeric" value={won(it.price)} onChange={e => setItem(i, { price: Number(e.target.value.replace(/[^\d]/g, '')) || 0 })} /></td>
+                  <td className="num" data-l="금액">{won(amountOf(it))}</td>
                   <td className="num"><button className="btn text small" onClick={() => { setItems(xs => xs.filter((_, k) => k !== i)); setIsSample(false) }}>빼기</button></td>
                 </tr>
               ))}

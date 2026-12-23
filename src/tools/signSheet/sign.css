@@ -109,5 +109,4 @@ tr:hover > td > .sg-grip { opacity: 1 }
 /* 이 도구는 종이에 직접 쓰므로, 넓은 화면에서는 종이 쪽을 더 넓고 크게 보여 준다 */
 @media (min-width: 1201px) {
   .nl:has(.sg-paper) { grid-template-columns: minmax(0, .8fr) minmax(600px, 1.2fr) }
-  .nl:has(.sg-paper) .nl-sheet { zoom: .82 }
 }

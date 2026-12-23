@@ -1,3 +1,4 @@
+import { Preview } from '../../components/Preview'
 import { useEffect, useRef, useState } from 'react'
 import { SEASON_GREETING, TEMPLATES, type Letter, type Row } from './templates'
 import { loadSchool, saveSchool, type School } from '../../lib/school'
@@ -242,11 +243,9 @@ export function Newsletter() {
         </section>
       </div>
 
-      <div className="nl-preview">
-        <div className="nl-sheet" ref={docRef}>
+      <Preview sheet={docRef}>
           <Doc school={school} letter={letter} date={date} greeting={greeting} />
-        </div>
-      </div>
+      </Preview>
     </div>
   )
 }

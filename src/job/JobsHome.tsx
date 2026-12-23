@@ -24,9 +24,9 @@ export function JobsHome() {
           )
         })}
         <div className="job new">
-          <b>새 업무 시작</b>
+          {jobs.length > 0 && <b>새 업무 시작</b>}
           <div className="job-kinds">
-            {Object.values(KINDS).map(k => <button key={k.id} style={{ '--c': k.color, '--ci': k.ink } as React.CSSProperties} onClick={() => start(newJob(k.id))}>{k.name}<small>서류 {k.docs.length}장</small></button>)}
+            {Object.values(KINDS).map(k => <button key={k.id} style={{ '--c': k.color, '--ci': k.ink } as React.CSSProperties} onClick={() => start(newJob(k.id))}>{k.name}{!jobs.length && <span>{k.docs.map(d => d.name).join(', ')}</span>}<small>서류 {k.docs.length}장</small></button>)}
           </div>
           <button className="job-ex" onClick={() => start(exampleJob())}>채워진 예시로 보기</button>
           {msg && <p role="alert">{msg}</p>}

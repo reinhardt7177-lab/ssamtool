@@ -29,12 +29,12 @@ export function Allowance() {
           <tbody>
             {done.map(({ r }, i) => (
               <tr key={i}>
-                <td><input aria-label={`${i + 1}번 구분`} value={r.kind} onChange={e => set(i, { kind: e.target.value })} /></td>
-                <td><input aria-label={`${i + 1}번 대상`} value={r.who} onChange={e => set(i, { who: e.target.value })} /></td>
-                <td className="num"><input aria-label={`${i + 1}번 수량`} className="w-num" type="number" min="0" step="any" value={r.qty} onChange={e => set(i, { qty: Number(e.target.value) || 0 })} /></td>
-                <td><input aria-label={`${i + 1}번 단위`} className="w-unit" value={r.unit} onChange={e => set(i, { unit: e.target.value })} /></td>
-                <td className="num"><input aria-label={`${i + 1}번 단가`} className="w-num" inputMode="numeric" value={won(r.price)} onChange={e => set(i, { price: num(e.target.value) })} /></td>
-                <td><select aria-label={`${i + 1}번 세금`} value={r.tax} onChange={e => set(i, { tax: e.target.value as Tax })}>{(Object.keys(TAX_NAME) as Tax[]).map(t => <option key={t} value={t}>{TAX_NAME[t]}</option>)}</select></td>
+                <td data-l="구분"><input aria-label={`${i + 1}번 구분`} value={r.kind} onChange={e => set(i, { kind: e.target.value })} /></td>
+                <td className="wide" data-l="대상"><input aria-label={`${i + 1}번 대상`} value={r.who} onChange={e => set(i, { who: e.target.value })} /></td>
+                <td className="num" data-l="수량"><input aria-label={`${i + 1}번 수량`} className="w-num w-qty" type="number" min="0" step="any" value={r.qty} onChange={e => set(i, { qty: Number(e.target.value) || 0 })} /></td>
+                <td data-l="단위"><input aria-label={`${i + 1}번 단위`} className="w-unit" value={r.unit} onChange={e => set(i, { unit: e.target.value })} /></td>
+                <td className="num wide" data-l="단가"><input aria-label={`${i + 1}번 단가`} className="w-num" inputMode="numeric" value={won(r.price)} onChange={e => set(i, { price: num(e.target.value) })} /></td>
+                <td data-l="세금"><select aria-label={`${i + 1}번 세금`} value={r.tax} onChange={e => set(i, { tax: e.target.value as Tax })}>{(Object.keys(TAX_NAME) as Tax[]).map(t => <option key={t} value={t}>{TAX_NAME[t]}</option>)}</select></td>
                 <td><button className="btn text small" onClick={() => setRows(rs => rs.filter((_, k) => k !== i))}>빼기</button></td>
               </tr>
             ))}

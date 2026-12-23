@@ -1,3 +1,4 @@
+import { Preview } from '../../components/Preview'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { daysBetween, DAY_KO, fmt, fromIso, HOLIDAY_YEARS, iso, parseOffDays } from './days'
 import { loadSchool, saveSchool } from '../../lib/school'
@@ -178,8 +179,7 @@ export function FieldTrip() {
         </section>
       </div>
 
-      <div className="nl-preview">
-        <div className="nl-sheet" ref={sheet}>
+      <Preview sheet={sheet}>
           {doc === 'apply' ? (
             <div style={docStyle}>
               <div style={titleStyle}>교외체험학습 신청서</div>
@@ -225,8 +225,7 @@ export function FieldTrip() {
               </tbody></table>
             </div>
           )}
-        </div>
-      </div>
+      </Preview>
     </div>
   )
 }
