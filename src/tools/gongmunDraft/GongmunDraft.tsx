@@ -1,44 +1,61 @@
-import { useMemo } from 'react'
-import { DocTool, lines } from '../../components/DocTool'
-import { check } from '../gongmunCheck/rules'
-import { draftText } from './draft'
+import { useCallback, useState, type CSSProperties, type ReactNode } from 'react'
+import { Bench, Chip, X, type Paper, type Say } from '../../components/Bench'
+import { S } from '../../components/docStyle'
+import { items, listsOf } from '../../lib/paper'
 import { useSaved } from '../../lib/saved'
+import { day } from '../newsletter/templates'
+import { attachName, check, tidy, type Gongmun } from './check'
+import { draftText, mark } from './draft'
 
-const SAMPLE = {
-  to: '내부결재', title: '2026학년도 4학년 현장체험학습 실시 계획', related: '○○초등학교-1234(2026.10.5.)',
+const sample = (): Gongmun => ({
+  to: '내부결재', title: '4학년 현장체험학습 실시 계획', related: '○○초등학교-1234(2026. 12. 1.)',
   purpose: '4학년 교육과정과 연계한 현장체험학습을 다음과 같이 실시하고자 합니다.',
-  items: '일시: 2026년 11월 20일 오전 9시~오후 3시\n장소: 국립중앙과학관(대전)\n대상: 4학년 학생 112명, 인솔 교사 6명\n소요 예산: 금1,680,000원(금일백육십팔만원)',
+  items: `일시: ${day(3, 5)} 09:00~15:00\n장소: 국립중앙과학관(대전)\n대상: 4학년 학생 112명, 인솔 교사 6명\n소요 예산: 금1,680,000원(금일백육십팔만원)`,
   more: '', attach: '현장체험학습 운영 계획서\n안전 교육 자료',
+})
+const line: CSSProperties = { margin: 0 }, sub: CSSProperties = { margin: 0, paddingLeft: '12pt' }
+const UNDER = '29pt' // '붙임  ' 너비: 둘째 붙임이 첫째 번호 아래에 온다
+
+// 쓰는 종이. 내보내는 글은 draftText로 만든다: 번호와 '끝.' 자리는 둘이 같아야 한다 (e2e에서 견준다)
+function Sheet({ f, on }: { f: Gongmun; on: Paper }) {
+  const related = items(f.related), its = items(f.items), more = items(f.more), attach = items(f.attach)
+  let n = 1
+  const row = (k: string, i: number, v: string, ask: string, head: string, tail: ReactNode = '', style = line, show = tidy) =>
+    <p key={`${k}${i}`} className="bx-field" style={style}>{head}{on.slot(`${k}.${i}`, show(v), ask)}{tail}<X what={v} onClick={() => on.drop(k, i)} /></p>
+  const end = <span>&nbsp; 끝.</span>
+  return (
+    <div style={S.doc} className="bx-gm">
+      <p style={line}>수신&nbsp; {on.slot('to', f.to, '받는 곳')}</p>
+      <p style={{ ...line, fontWeight: 700 }}>제목&nbsp; {on.slot('title', tidy(f.title), '제목을 쓰세요')}</p>
+      <p style={line}>&nbsp;</p>
+      {related.length === 1 && row('related', 0, related[0], '관련 문서', `${n++}. 관련: `)}
+      {related.length > 1 && <><p style={line}>{n++}. 관련</p>{related.map((r, i) => row('related', i, r, '관련 문서', `${mark(i)}. `, '', sub))}</>}
+      <p style={line}>{n++}. {on.slot('purpose', tidy(f.purpose), '목적 문장 (~하고자 합니다.)')}{!its.length && !more.length && !attach.length && end}</p>
+      {its.map((t, i) => row('items', i, t, '항목 (일시: …)', `${mark(i)}. `, i === its.length - 1 && !more.length && !attach.length && end, sub))}
+      {more.map((t, i) => row('more', i, t, '덧붙일 문장', `${n++}. `, i === more.length - 1 && !attach.length && end))}
+      {attach.length > 0 && <p style={line}>&nbsp;</p>}
+      {attach.map((t, i) => row('attach', i, t, '붙임 문서 이름', `${i ? '' : '붙임\u00a0 '}${attach.length > 1 ? `${i + 1}. ` : ''}`, ` 1부.${i === attach.length - 1 ? '\u00a0 끝.' : ''}`, i ? { ...line, paddingLeft: UNDER } : line, attachName))}
+      <div className="bx-adds">
+        <Chip onClick={() => on.add('related')}>+ 관련</Chip><Chip onClick={() => on.add('items')}>+ 항목</Chip><Chip onClick={() => on.add('more')}>+ 문장</Chip><Chip onClick={() => on.add('attach')}>+ 붙임</Chip>
+      </div>
+    </div>
+  )
 }
 
 export function GongmunDraft() {
-  const [f, setF] = useSaved('gongmun-draft/f', SAMPLE)
-  const set = (k: keyof typeof SAMPLE, v: string) => setF(p => ({ ...p, [k]: v }))
-  const text = useMemo(() => draftText({ to: f.to, title: f.title, related: lines(f.related), purpose: f.purpose.trim(), items: lines(f.items), more: lines(f.more), attach: lines(f.attach) }), [f])
-  const left = check(text).filter(i => i.level === 'suggest' || i.after === null)
-  const field = (k: keyof typeof SAMPLE, label: string, rows = 0, hint = '') => (
-    <label className="field grow">{label}{hint && <span className="hint">{hint}</span>}
-      {rows ? <textarea rows={rows} value={f[k]} onChange={e => set(k, e.target.value)} /> : <input value={f[k]} onChange={e => set(k, e.target.value)} />}
-    </label>
-  )
-  const form = (
-    <section className="panel">
-      <div className="panel-head"><h2>메모</h2><span className="meta">여러 줄 칸은 한 줄에 하나씩</span></div>
-      <div className="row">{field('to', '수신')}{field('title', '제목')}</div>
-      {field('related', '관련 (없으면 비우기)', 2)}
-      {field('purpose', '목적 문장', 2, '"~하고자 합니다."로 끝나게')}
-      {field('items', '세부 항목', 4, '가. 나. 번호는 알아서 붙여요. 날짜·시간·금액 표기도 규칙대로 고쳐요')}
-      {field('more', '덧붙일 문장 (3. 4. …)', 2)}
-      {field('attach', '붙임 문서 이름', 2)}
-      <p className={left.length ? 'note warn' : 'note'}>{left.length ? `규칙 검사에서 직접 확인할 곳 ${left.length}개: ${left.slice(0, 3).map(i => i.message).join(' / ')}` : '날짜·시간·금액·항목 기호·붙임·끝. 표시를 공문서 작성 규칙에 맞췄어요.'}</p>
-    </section>
-  )
+  const [f, setF] = useSaved('gongmun-draft/f', sample)
+  const [say, setSay] = useState<Say>('')
+  const full = (s: string) => items(s).map(x => tidy(x.trim())).filter(Boolean)
+  const text = draftText({ to: f.to.trim(), title: f.title.trim(), related: full(f.related), purpose: f.purpose.trim(), items: full(f.items), more: full(f.more), attach: items(f.attach).map(x => attachName(x.trim())).filter(Boolean) })
+  const look = useCallback((tall: boolean) => check(f, new Date(), tall), [f])
   return (
-    <DocTool form={form} fileName={f.title || '공문 초안'} text={text}>
-      {text.split('\n').map((l, i) => {
-        const pad = l.match(/^ */)![0].length
-        return <p key={i} style={{ margin: 0, paddingLeft: `${pad * 6}pt`, fontWeight: l.startsWith('제목') ? 700 : 400 }}>{l.trim() || ' '}</p>
-      })}
-    </DocTool>
+    <Bench name="공문" fileName={f.title || '공문 초안'} check={look} say={say} setSay={setSay} copyText={text}
+      lists={listsOf(f, setF)} put={(p, v) => setF(o => ({ ...o, [p]: v }))}
+      draw={on => (on ? <Sheet f={f} on={on} /> : (
+        <div style={S.doc}>{text.split('\n').map((l, i) => {
+          const pad = l.match(/^ */)![0].length
+          return <p key={i} style={{ margin: 0, paddingLeft: pad === 6 ? UNDER : `${pad * 6}pt`, whiteSpace: 'pre-wrap', fontWeight: l.startsWith('제목') ? 700 : 400 }}>{l.trim() || ' '}</p>
+        })}</div>
+      ))} />
   )
 }

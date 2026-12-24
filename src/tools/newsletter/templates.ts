@@ -2,13 +2,13 @@
 import { DAY_KO, HOLIDAYS, fmt, iso } from '../fieldTrip/days'
 
 // 예시 날짜: 오늘에서 몇 주 뒤의 그 요일(1=월). 쉬는 날이면 다음 수업일로 민다
-function soon(weeks: number, weekday: number) {
+export function soon(weeks: number, weekday: number) {
   const d = new Date()
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + weeks * 7 + weekday - 1)
   while (HOLIDAYS[iso(d)] || d.getDay() % 6 === 0) d.setDate(d.getDate() + 1)
   return d
 }
-const day = (weeks: number, weekday: number) => fmt(iso(soon(weeks, weekday)))
+export const day = (weeks: number, weekday: number) => fmt(iso(soon(weeks, weekday)))
 const span = (a: Date, b: Date) => `${fmt(iso(a))}~${a.getFullYear() === b.getFullYear() ? '' : `${b.getFullYear()}. `}${b.getMonth() + 1}. ${b.getDate()}.(${DAY_KO[b.getDay()]})`
 
 export interface Row { label: string; value: string }

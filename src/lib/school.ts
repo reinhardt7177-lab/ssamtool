@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 // 우리 학교 정보: 한 도구에서 고치면 다른 도구에도 그대로 들어간다 (이 브라우저에만 저장)
 export interface School { name: string; principal: string; contact: string; logo: string | null }
 
@@ -15,4 +17,12 @@ export function loadSchool(): School {
 
 export function saveSchool(patch: Partial<School>) {
   try { localStorage.setItem(STORE, JSON.stringify({ ...loadSchool(), ...patch })) } catch { /* 저장 못 해도 동작에는 문제 없음 */ }
+}
+
+// 학교 이름을 고치면 '이름+장'으로 된 발행 명의도 함께 바꾼다
+export const renameSchool = (s: School, name: string): School => ({ ...s, name, ...(s.principal === `${s.name}장` ? { principal: `${name}장` } : {}) })
+
+export function useSchoolName() {
+  const [name, set] = useState(() => loadSchool().name)
+  return [name, (v: string) => { saveSchool(renameSchool(loadSchool(), v)); set(v) }] as const
 }

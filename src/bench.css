@@ -4,6 +4,7 @@
 .how button:hover { color: var(--night-ink) }
 .case-folder__inner.flat { padding: 0; align-items: start }
 .bench { color: var(--ci); padding: 32px; display: grid; grid-template-columns: 164px minmax(0, 1fr) 292px; gap: 32px; align-items: start; min-width: 0 }
+.bench.solo { grid-template-columns: minmax(0, 1fr) 292px }
 .bench h2 { margin: 0 }
 .bx-forms-col, .bx-rail { position: sticky; top: 88px; min-width: 0 }
 
@@ -32,7 +33,6 @@
 .bx-sheet:hover .bx-e { background: #f6f2ea }
 .bx-sheet .bx-e:hover { background: #ffe9a8 }
 .bx-sheet .bx-e:focus { background: #fff3c4; outline: 0; box-shadow: 0 0 0 2px #fff3c4, 0 0 0 4px #111 }
-.bx-e.multi { display: block; white-space: pre-wrap }
 .bx-sheet .bx-e:empty { display: inline-block; min-width: 5em; background: #ffe3df; text-indent: 0 }
 .bx-e:empty::before { content: attr(data-ask); color: #a3161b; font-weight: 400 }
 :is(td, th) > .bx-e { display: block; min-height: 1.6em }
@@ -58,6 +58,17 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
 .bx-opt .bx-x { width: 20px; height: 20px; font-size: 15px; vertical-align: middle }
 :is(tr, .bx-opt, .bx-field):is(:hover, :focus-within) .bx-x, .bx-x:focus-visible { opacity: 1 }
 
+/* 여러 줄 칸, 더하기 단추 줄, 설문 붙여넣는 자리 */
+.bx-sheet td .bx-field .bx-x { right: -42px } .bx-chip.more { margin: 5px 0 2px }
+.bx-gm { line-height: 1.75 !important }
+.bx-adds { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 } .bx-gm .bx-adds { margin-top: 28px }
+.bx-two { position: absolute; right: 0; top: -2px; display: flex; gap: 6px }
+.solo .bx-field .bx-e.pen::after { left: auto; right: -25px; top: auto; bottom: 1px } /* 줄이 촘촘해 번호를 글 끝에 단다 */
+.bx-maybe .bx-e:empty { text-align: center; background: #f6f2ea !important } .bx-maybe .bx-e:empty::before { color: #6b675e }
+.bx-paste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; padding: 12px; border: 1.5px dashed #8d8676; border-radius: 4px; background: #fbf8f2 }
+.bx-paste textarea { flex: 1 0 100%; height: 58px; resize: none; border: 0; background: none; font: 500 14px/20px var(--font); color: #111 } .bx-paste textarea::placeholder { color: #5d5a52 }
+.bx-paste small { font: 500 12.5px/18px var(--font); color: #5d5a52 }
+
 /* 오른쪽 쪽지와 내보내기 */
 .bx-note { background: var(--paper); color: var(--text); border-radius: 3px; padding: 20px 20px 10px }
 .bx-note h2 { font: 400 26px/32px var(--display-ko) } .bx-note em { font-style: normal; color: #c4141b }
@@ -72,7 +83,7 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
 .bx-out { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px }
 .bx-out button { height: 44px; border: 0; border-radius: 4px; background: var(--paper); color: #111; font: 600 14.5px/20px var(--font) } .bx-out button:hover { background: #fff; box-shadow: 0 0 0 2px #111 }
 .bx-out .main { grid-column: 1 / -1; height: 54px; background: #111; color: #fff; font-size: 17px } .bx-out .main:hover { background: #333; box-shadow: none }
-.bx-say { margin: 12px 0 0; min-height: 40px; font-weight: 600 }
+.bx-say { margin: 12px 0 0; min-height: 40px; font-weight: 600 } .bx-say button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 4px }
 .bx-tray { margin-top: 12px }
 .bx-tray .bx-crop { height: 96px; transform: rotate(-1.2deg); transition: transform .35s var(--ease) } .bx-tray:hover .bx-crop { transform: translateY(-4px) }
 .bx-tray .bx-mini { padding: 0 60px; zoom: .367 } .bx-tray .bx-cut { margin-top: 22px !important } .bx-tray button { padding-top: 12px }
@@ -84,10 +95,11 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
 
 @media (min-width: 1700px) {
   .bench { grid-template-columns: 220px minmax(0, 1fr) 340px; gap: 48px; padding: 40px }
+  .bench.solo { grid-template-columns: minmax(0, 985px) 340px; justify-content: center }
   .bx-form .bx-mini { zoom: .277 } .bx-form .bx-crop { height: 118px } .bx-tray .bx-mini { zoom: .428 }
 }
 @media (max-width: 1180px) {
-  .bench { grid-template-columns: minmax(0, 1fr); padding: 20px 20px 0; gap: 20px }
+  .bench, .bench.solo { grid-template-columns: minmax(0, 1fr); padding: 20px 20px 0; gap: 20px }
   .bx-forms-col, .bx-rail { position: static }
   .bx-forms-col h2, .bx-out { display: none }
   .bx-forms { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 6px; margin: -4px; scrollbar-width: none; position: relative }
@@ -97,8 +109,8 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
   .bx-say { min-height: 0; margin: 0 } .bx-say:not(:empty) { margin-top: 12px }
   .bx-tray { max-width: 320px }
   .bx-dock { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 8px; padding: 10px 20px; margin: 0 -20px; background: var(--night); border-top: 1px solid rgba(255, 255, 255, .22) }
-  .bx-dock button { height: 46px; border: 0; border-radius: 4px; background: var(--paper); color: #111; font: 600 15px/20px var(--font); padding: 0 10px; flex: 1 1 0; white-space: nowrap }
-  .bx-dock .main { background: var(--c); color: var(--ci) }
+  .bx-dock button { height: 46px; border: 0; border-radius: 4px; background: #3a3a3a; color: #fff; font: 600 15px/20px var(--font); padding: 0 10px; flex: 1 1 0; white-space: nowrap }
+  .bx-dock .main { background: var(--paper); color: #111 }
   .bx-dock .n { background: #c4141b; color: #fff } .bx-dock .n.ok { background: #3a3a3a }
 }
 /* 폰: 종이를 줄이지 않고 글을 폭에 맞춰 다시 흘린다. 서식이 인라인이라 !important가 필요하다 */
@@ -107,7 +119,7 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
   .bench { padding: 12px 12px 0; gap: 16px } .bx-dock { padding: 10px 12px; margin: 0 -12px }
   .bx-sheet { width: 100%; min-height: 0; padding: 26px 18px 24px; zoom: 1 }
   .bx-sheet > div { font-size: 16px !important }
-  .bx-sheet table { font-size: 15px !important; table-layout: fixed } .bx-sheet th { width: 27% !important; padding: 7px 4px !important } .bx-sheet td { padding: 7px 34px 7px 9px !important }
+  .bx-sheet table { font-size: 15px !important; table-layout: fixed } .bx-sheet th { width: 27% !important; padding: 7px 4px !important } .bx-sheet td { padding: 7px 9px !important } .bx-sheet td:has(.bx-x) { padding-right: 34px !important }
   .bx-sheet .bx-meta .bx-bar { display: none } .bx-sheet .bx-meta { font-size: 13.5px !important } .bx-sheet .bx-meta .bx-e { display: inline-block; margin-left: 24px }
   .bx-sheet .bx-chip { height: 34px; line-height: 32px; font-size: 13.5px; padding: 0 12px }
   .bx-sheet p > .bx-chip.right { position: static; display: block; margin: 8px 0 4px }
@@ -115,6 +127,8 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
   .bx-sheet .bx-cut { margin-bottom: 52px !important }
   .bx-sheet .bx-line { min-width: 60px !important } .bx-sheet .bx-field { padding-right: 34px } .bx-sheet .bx-field .bx-line { display: block; min-height: 1.5em } .bx-sheet .bx-field .bx-x { right: 0 }
   .bx-sheet .bx-kid { padding-top: 46px }
+  .bx-sheet td .bx-field { padding-right: 0 } .bx-sheet td .bx-field .bx-x { right: -32px }
+  .bx-sheet .bx-two { position: static; margin: 8px 0 4px }
   td > .bx-x { right: 3px } .bx-opt .bx-x { width: 30px; height: 30px }
   .bx-sheet .bx-opt { display: block; margin: 4px 0 !important; white-space: normal !important }
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { check, findDates } from './check'
+import { check } from './check'
+import { findDates } from '../../lib/pen'
 import { TEMPLATES, upgrade, type Letter } from './templates'
 
 const school = { name: '가나초등학교', principal: '가나초등학교장', contact: '담임 김가나 · 전화 02-123-4567', logo: null }

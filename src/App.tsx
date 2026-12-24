@@ -38,7 +38,7 @@ const SCREENS: Record<string, ComponentType> = {
 }
 
 // 종이가 곧 작업대인 도구: 바인더 종이로 감싸지 않고 파일철 위에 바로 펼친다 (bench.css)
-const BENCH = new Set(['newsletter'])
+const BENCH = new Set(['newsletter', 'gongmun-draft', 'minutes', 'report'])
 
 const JobScreen = lazy(() => import('./job/JobScreen').then(m => ({ default: m.JobScreen })))
 
