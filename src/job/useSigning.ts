@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createSheet, listSigns, mergeSigns, removeSign } from '../lib/sign'
 import { saveJob, type Job } from './model'
 
@@ -9,6 +9,7 @@ export function useSigning(job: Job, setJob: Dispatch<SetStateAction<Job>>, titl
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const session = job.sign
+  const epoch = useRef(0) // 서명을 하나 뺄 때마다 오른다: 그 전에 받아 온 목록은 뺀 서명이 들어 있으므로 버린다
 
   useEffect(() => {
     if (!session) return
@@ -16,8 +17,8 @@ export function useSigning(job: Job, setJob: Dispatch<SetStateAction<Job>>, titl
     const pull = async () => {
       if (document.hidden) return
       try {
-        const got = await listSigns(session.id, session.key)
-        if (!stop) setJob(j => { if (j.sign?.id !== session.id) return j; const signs = mergeSigns(j.signs, got); return signs === j.signs ? j : { ...j, signs } })
+        const at = epoch.current, got = await listSigns(session.id, session.key)
+        if (!stop && at === epoch.current) setJob(j => { if (j.sign?.id !== session.id) return j; const signs = mergeSigns(j.signs, got); return signs === j.signs ? j : { ...j, signs } })
       } catch { /* 다음 차례에 다시 */ }
     }
     pull()
@@ -51,6 +52,7 @@ export function useSigning(job: Job, setJob: Dispatch<SetStateAction<Job>>, titl
   }
   const redo = async (name: string) => {
     if (session) { try { await removeSign(session.id, session.key, name) } catch { setMsg('지우지 못했어요. 인터넷 연결을 확인해 주세요.'); return } }
+    epoch.current++
     setJob(j => ({ ...j, signs: j.signs.filter(e => e.name !== name) }))
   }
   return { busy, msg, start, end, redo }

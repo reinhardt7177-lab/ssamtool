@@ -6,7 +6,7 @@ import { Edit } from '../../job/Edit'
 import { bd } from '../../lib/bd'
 import { downloadBlob } from '../../lib/files'
 import { loadRoster, saveRoster, type Student } from '../../lib/roster'
-import { readPaste, type Answers } from './replies'
+import { moveAnswers, readPaste, type Answers } from './replies'
 import '../../ledger.css'
 import '../../read.css'
 import '../../board.css'
@@ -72,8 +72,8 @@ export function ReplyCollect() {
     const was = live.current.answers
     let n = put([Number(first)])
     const move = (m: PointerEvent) => { const x = at(document.elementFromPoint(m.clientX, m.clientY)); if (x) n += put([Number(x)]) }
-    const up = () => { removeEventListener('pointermove', move); if (n) setSay({ text: `${n}명을 ${told} 표시했어요.`, undo: back(was) }) }
-    addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true })
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (n) setSay({ text: `${n}명을 ${told} 표시했어요.`, undo: back(was) }) }
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up)
   }
   const byNumber = () => {
     const all = [...new Set((nums.match(/\d+/g) ?? []).map(Number))], ok = all.filter(n => s.roster.some(x => x.no === n)), no = all.filter(n => !ok.includes(n)), was = s.answers
@@ -95,10 +95,9 @@ export function ReplyCollect() {
     const options = [...new Set((opts ?? '').split(',').map(x => x.trim()).filter(Boolean))].slice(0, MAX)
     setOpts(null)
     if (!options.length || options.join() === s.options.join()) return
-    const was = s, same = options.length === s.options.length
-    // 글자만 고쳤으면 응답을 그대로 두고, 선택지 수가 바뀌면 번호가 어긋나므로 비운다
-    upd({ options, answers: same ? s.answers : {} }); setHand(0)
-    setSay({ text: same ? '선택지를 고쳤어요.' : '선택지 수가 바뀌어 표시를 모두 비웠어요.', undo: () => upd({ options: was.options, answers: was.answers }) })
+    const was = s, answers = moveAnswers(s.answers, s.options, options), gone = Object.keys(s.answers).length - Object.keys(answers).length
+    upd({ options, answers }); setHand(0)
+    setSay({ text: gone ? `선택지를 고쳤어요. 없앤 선택지에 있던 ${gone}명은 다시 표시해 주세요.` : '선택지를 고쳤어요.', undo: () => upd({ options: was.options, answers: was.answers }) })
   }
 
   const read = (t: string) => {

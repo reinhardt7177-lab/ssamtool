@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx'
+import { flat } from './cells'
 
 export interface Table {
   headers: string[]
@@ -7,7 +8,7 @@ export interface Table {
 
 // 엑셀에서 복사한 내용(탭 구분)이나 쉼표 구분 글을 표로 바꾼다
 export function parsePasted(text: string, firstRowIsHeader: boolean): Table {
-  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim() !== '')
+  const lines = flat(text).replace(/\r/g, '').split('\n').filter(l => l.trim() !== '')
   if (!lines.length) return { headers: [], rows: [] }
   const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(',') ? ',' : '\t'
   const cells = lines.map(l => l.split(sep).map(c => c.trim()))

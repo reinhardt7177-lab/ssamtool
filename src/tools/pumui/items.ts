@@ -32,7 +32,7 @@ const HEAD = {
 // 엑셀·쇼핑몰 장바구니에서 복사한 표를 품목으로 바꾼다.
 // 제목 줄이 있으면 열 이름으로 찾고, 없으면 글자 칸은 품명·규격·단위, 숫자 칸은 수량·단가(·금액)로 본다.
 export function parseItems(text: string): { items: Item[]; skipped: number } {
-  const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean)
+  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => (l.includes('\t') ? l.replace(/^ +| +$/g, '') : l.trim())) // 맨 앞 탭은 빈 칸이다: 지우면 열이 밀린다
   if (!lines.length) return { items: [], skipped: 0 }
   const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(',') && !/\d,\d{3}/.test(lines[0]) ? ',' : null
   // 탭·쉼표가 없으면 띄어쓰기로 쓴 줄: 끝의 숫자들은 수량·단가(·금액), 그 앞의 짧은 단위 말, 나머지는 품명
@@ -100,7 +100,7 @@ export interface Meta {
 
 export function pumuiBody(meta: Meta, items: Item[]): string {
   const total = items.reduce((s, i) => s + amountOf(i), 0)
-  const first = items[0]?.name ?? '물품'
+  const first = items[0]?.name || '물품'
   const what = items.length > 1 ? `${first} 외 ${items.length - 1}종` : first
   const lines: string[] = []
   let n = 1

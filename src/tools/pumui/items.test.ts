@@ -16,3 +16,6 @@ assert.equal(moneyText(160300), '금160,300원(금일십육만삼백원)')
 // 짧은 규격이 앞에 있어도 단위 말을 단위로 읽는다
 const [bag] = parseItems('비닐봉투\t대형\t묶음\t2\t3000').items
 assert.deepEqual([bag.spec, bag.unit], ['대형', '묶음'])
+
+// 맨 앞 칸이 빈 줄: 탭을 지우면 열이 한 칸씩 밀린다
+assert.equal(parseItems('번호\t품명\t수량\t단가\n\t복사용지\t3\t24500').items[0]?.price, 24500)

@@ -36,7 +36,13 @@ function SignPage({ id }: { id: string }) {
   const [find, setFind] = useState('')
   const pad = useRef<SignPadHandle>(null)
 
-  useEffect(() => { getSheet(id).then(setSheet, () => setSheet('error')) }, [id])
+  useEffect(() => {
+    getSheet(id).then(s => {
+      // 기억해 둔 이름이 이 명단에 없거나 이미 서명했으면 비워야 '이름을 골라 주세요'가 보인다
+      if (s?.names.length) setName(n => (s.names.includes(n) && !s.signed.includes(n) ? n : ''))
+      setSheet(s)
+    }, () => setSheet('error'))
+  }, [id])
   useEffect(() => { document.title = typeof sheet === 'object' && sheet ? `${sheet.title} · 서명` : '서명부' }, [sheet])
 
   if (sheet === 'loading') return <main className="sg"><p className="sg-wait">서명부를 여는 중…</p></main>
@@ -136,7 +142,7 @@ function SignPage({ id }: { id: string }) {
           서버에는 늦어도 {until.getMonth() + 1}월 {until.getDate()}일까지만 보관한 뒤 지워요.
         </p>
         {msg && <p className="sg-msg" role="alert">{msg}</p>}
-        <button className="sg-send" disabled={!ready} onClick={send}>{busy ? '보내는 중…' : !name.trim() ? (listed ? '이름을 먼저 골라 주세요' : '이름을 먼저 적어 주세요') : !ink ? '서명을 써 주세요' : `${name.trim()} 이름으로 서명 내기`}</button>
+        <button className="sg-send" disabled={!ready} onClick={send}>{busy ? '보내는 중…' : !name.trim() ? (listed ? '이름을 먼저 골라 주세요' : '이름을 먼저 적어 주세요') : sheet.signed.includes(name.trim()) ? '이미 서명한 이름이에요' : !ink ? '서명을 써 주세요' : `${name.trim()} 이름으로 서명 내기`}</button>
       </article>
       <p className="sg-foot">쌤툴 서명부</p>
     </main>

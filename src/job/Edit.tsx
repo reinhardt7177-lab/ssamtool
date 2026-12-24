@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ClipboardEvent, type CSSProperties } from 'react'
+import { flat } from '../lib/cells'
 
 // 서류 글 속에서 바로 고치는 칸. 쓰는 동안에는 화면 글자를 건드리지 않아 한글 조합과 커서가 깨지지 않는다.
 export function Edit({ value, onChange, ask, label, className = '', multi, style, onFocus, onPasteLines, dataKey }: {
@@ -20,7 +21,7 @@ export function Edit({ value, onChange, ask, label, className = '', multi, style
       }}
       onBlur={sync}
       onPaste={(e: ClipboardEvent) => {
-        const t = e.clipboardData.getData('text')
+        const t = flat(e.clipboardData.getData('text'))
         if (onPasteLines && /[\n\t]/.test(t.trim())) { e.preventDefault(); onPasteLines(t) }
       }}
       onKeyDown={e => {

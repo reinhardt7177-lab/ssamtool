@@ -1,5 +1,6 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { flat } from '../lib/cells'
 import { calc } from '../lib/num'
 import type { Say } from './Rail'
 
@@ -43,7 +44,7 @@ export function Ledger<T extends object>({ cols, rows, onRows, blank, outs, foot
     if (i + d >= rows.length) at(rows.length, cols[0].k); else at(i + d, k)
   }
   const paste = (e: ClipboardEvent, i: number, c: number) => {
-    const text = e.clipboardData.getData('text').replace(/\s+$/, '')
+    const text = flat(e.clipboardData.getData('text')).replace(/\s+$/, '')
     if (!/[\t\n]/.test(text)) return
     e.preventDefault()
     if (c === 0) {

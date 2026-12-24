@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flat } from '../lib/cells'
 import { parseFile, toText } from '../lib/table'
 import type { Say } from './Rail'
 
@@ -34,7 +35,7 @@ export function usePaste(onText: (t: string) => void) {
   useEffect(() => { fn.current = onText })
   useEffect(() => {
     const on = (e: ClipboardEvent) => {
-      const t = e.clipboardData?.getData('text') ?? ''
+      const t = flat(e.clipboardData?.getData('text') ?? '')
       if (!t.trim().includes('\t')) return
       e.preventDefault(); fn.current(t)
     }
@@ -49,7 +50,7 @@ export function usePasteAll(onText: (t: string) => void | false) {
   useEffect(() => { fn.current = onText })
   useEffect(() => {
     const on = (e: ClipboardEvent) => {
-      const t = e.clipboardData?.getData('text') ?? ''
+      const t = flat(e.clipboardData?.getData('text') ?? '')
       if (t.trim() && fn.current(t) !== false) { e.preventDefault(); e.stopPropagation() }
     }
     addEventListener('paste', on, true)

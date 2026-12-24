@@ -66,6 +66,7 @@ export function SignSheet() {
   const [copied, setCopied] = useState(false)
   const seen = useRef(new Set(s.entries.map(e => e.name))) // 이미 보여 준 서명은 다시 번지지 않게
   const paper = useRef<HTMLElement>(null), out = useRef<HTMLDivElement>(null)
+  const epoch = useRef(0) // 서명을 하나 뺄 때마다 오른다: 그 전에 받아 온 목록은 뺀 서명이 들어 있으므로 버린다
   const dragFrom = useRef<number | null>(null)
   const upd = (p: Partial<State>) => setS(x => ({ ...x, ...p }))
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(s)) } catch { setMsg('브라우저 저장 공간이 가득 찼어요. 서명은 화면에 남아 있으니 지금 인쇄하거나 저장해 주세요.') } }, [s])
@@ -83,8 +84,8 @@ export function SignSheet() {
     const pull = async () => {
       if (document.hidden) return
       try {
-        const got = await listSigns(id, key)
-        if (!stop) setS(x => { if (x.session?.id !== id) return x; const entries = merge(x.entries, got); return entries === x.entries ? x : { ...x, entries } })
+        const at = epoch.current, got = await listSigns(id, key)
+        if (!stop && at === epoch.current) setS(x => { if (x.session?.id !== id) return x; const entries = merge(x.entries, got); return entries === x.entries ? x : { ...x, entries } })
       } catch { /* 다음 차례에 다시 */ }
     }
     pull()
@@ -121,13 +122,14 @@ export function SignSheet() {
       catch { upd({ entries }); setMsg('브라우저 저장 공간이 가득 차서 서버의 서명을 지우지 않았어요. 지금 인쇄하거나 한글로 저장한 뒤 다시 끝내 주세요.'); setBusy(false); setEnding(false); return }
       await removeSign(s.session.id, s.session.key)
       upd({ session: null, entries }); setMsg('서버에서 지웠어요. 받은 서명은 이 브라우저에만 남아 있어요.')
-    } catch (e) { setMsg(`끝내지 못했어요: ${(e as Error).message}. 인터넷 연결을 확인해 주세요.`) }
+    } catch (e) { upd({ session: s.session }) /* 서버를 지울 열쇠를 다시 저장한다 */; setMsg(`끝내지 못했어요: ${(e as Error).message}. 인터넷 연결을 확인해 주세요.`) }
     setBusy(false); setEnding(false)
   }
   const redo = async (name: string) => {
     if (s.session) { try { await removeSign(s.session.id, s.session.key, name) } catch { setMsg('지우지 못했어요. 인터넷 연결을 확인해 주세요.'); return } }
+    epoch.current++
     seen.current.delete(name)
-    upd({ entries: s.entries.filter(e => e.name !== name) })
+    setS(x => ({ ...x, entries: x.entries.filter(e => e.name !== name) }))
   }
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* 링크 칸에서 직접 복사 */ } }
 

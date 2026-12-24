@@ -25,7 +25,7 @@ export function daysBetween(start: string, end: string, extraOff: Record<string,
   if (!start || !end || end < start) return []
   const out: Day[] = []
   const off = { ...HOLIDAYS, ...extraOff }
-  for (let d = fromIso(start); iso(d) <= end && out.length < 62; d.setDate(d.getDate() + 1)) {
+  for (let d = fromIso(start); iso(d) <= end && out.length < 366; d.setDate(d.getDate() + 1)) {
     const key = iso(d)
     const wd = d.getDay()
     if (wd === 0 || wd === 6) out.push({ date: key, kind: 'weekend', note: wd === 0 ? '일요일' : '토요일' })
