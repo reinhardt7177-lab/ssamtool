@@ -51,3 +51,15 @@ export function markDates(add: Add, p: string, v: string, base: Date, off = true
   if (free) { const name = HOLIDAYS[iso(free.d)]; add(p, name ? `${+free.m[2]}월 ${+free.m[3]}일은 쉬는 날이에요 (${name})` : `${+free.m[2]}월 ${+free.m[3]}일은 주말이에요`, { soft: true }) }
   return ds
 }
+
+// 'YYYY. M. D.' 하루짜리 칸: 없는 날짜, 지난 날, 쉬는 날. 찾은 날짜를 돌려준다
+export function markDay(add: Add, p: string, v: string, name: string, notBefore?: Date): Date | null {
+  const m = v.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/)
+  if (!m) return null
+  const d = new Date(+m[1], +m[2] - 1, +m[3]), at = `${name} ${+m[2]}월 ${+m[3]}일`, off = HOLIDAYS[iso(d)]
+  if (d.getMonth() !== +m[2] - 1) { add(p, `${at}은 없는 날짜예요`); return null }
+  if (notBefore && d.getTime() < new Date(notBefore).setHours(0, 0, 0, 0)) add(p, `${at}이 지났어요`)
+  else if (off) add(p, `${at}은 쉬는 날이에요 (${off})`, { soft: true })
+  else if (d.getDay() % 6 === 0) add(p, `${at}은 ${DAY_KO[d.getDay()]}요일이에요`, { soft: true })
+  return d
+}

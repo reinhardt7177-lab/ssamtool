@@ -1,5 +1,5 @@
 import { apply, check } from '../gongmunCheck/rules'
-import { attachmentText } from '../pdfMerge/PdfMerge'
+import { attachmentText } from '../../lib/pdf'
 
 export interface Draft { to: string; title: string; related: string[]; purpose: string; items: string[]; more: string[]; attach: string[] }
 

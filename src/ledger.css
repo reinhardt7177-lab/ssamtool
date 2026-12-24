@@ -1,0 +1,60 @@
+/* 표 도구: 장부 한 장과 계산기 영수증 */
+.book { background: #fff; color: #111; border-radius: 2px; padding: 44px 48px 48px; min-width: 0; width: 100% }
+.book h2 { font: 700 15px/20px var(--font); margin: 0 }
+.bk-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 26px } .bk-title { flex: 1; min-width: 0; font: 700 27px/38px var(--serif); word-break: keep-all }
+.book:hover .bx-e { background: #f6f2ea } .book .bx-e:hover { background: #ffe9a8 } .book .bx-e:focus { background: #fff3c4; outline: 2px solid #111; outline-offset: 2px } .book .bx-e:empty { display: inline-block; min-width: 7em; background: #f6f2ea } .book .bx-e:empty::before { color: #6b675e }
+.cp { flex: none; height: 32px; padding: 0 12px; border: 1px solid #b8ae9a; border-radius: 4px; background: #fffcf9; color: #111; font: 600 13px/30px var(--font); white-space: nowrap } .cp:hover { background: #111; border-color: #111; color: #fff } .cp.done { border-color: transparent; background: #dcfae5; color: #04250e } .cp.old { border-color: #c4141b; color: #a3161b; background: #fff }
+.bk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px } .bk-bar h2 { margin-right: auto }
+.bk { width: 100%; border-collapse: collapse; table-layout: fixed; font: 500 15.5px/22px var(--font) }
+.bk th { font: 600 13px/18px var(--font); text-align: left; padding: 8px 10px; border-bottom: 2px solid #111; color: #3d3a33 } .bk .r { text-align: right } .bk .c { text-align: center }
+.bk td { border-bottom: 1px solid #ddd5c4; border-left: 1px solid #ece6d9; padding: 0; height: 46px; position: relative } .bk td:nth-child(-n+2), .bk td:last-child { border-left: 0 }
+.bk :is(input, select) { width: 100%; height: 45px; border: 0; border-radius: 0; background: none; padding: 0 10px; font: inherit; color: inherit; text-align: inherit; display: block } .bk select { padding: 0 4px; font-size: 14px } .bk input:hover { background: #ffe9a8 } .bk input:focus { background: #fff3c4; outline: 2px solid #111; outline-offset: -1px; box-shadow: none; position: relative; z-index: 1 } .bk input::placeholder { color: #6b675e; opacity: 1 }
+.bk .i { color: #6b675e; font-size: 13px; text-align: center } .bk .num { font-variant-numeric: tabular-nums } .bk .amt { padding: 0 10px; font-weight: 600 }
+.bk tr.new td { border-bottom-color: transparent; border-left-color: transparent } .bk tfoot td { border: 0; border-top: 2px solid #111; height: 54px; font-size: 17px; font-weight: 700; padding: 0 10px }
+.bk .x { width: 28px; height: 28px; border: 0; border-radius: 4px; background: none; color: #5d5a52; font: 400 18px/1 var(--font); opacity: 0; display: block; margin: 0 auto } .bk tr:hover .x, .bk tr:focus-within .x { opacity: 1 } .bk .x:hover { background: #ffe3df; color: #a3161b }
+.bk td.pen { box-shadow: inset 0 -3px 0 #c4141b } .bk td.pen::after { content: attr(data-n); position: absolute; right: -9px; top: -9px; z-index: 2; width: 19px; height: 19px; border-radius: 50%; background: #c4141b; color: #fff; font: 700 12px/19px var(--font); text-align: center }
+.bk tr.fresh td { animation: fresh 1.8s } @keyframes fresh { from, 40% { background: #ffe927 } }
+.bk-body { margin-top: 34px; padding-top: 26px; border-top: 1px dashed #b8ae9a } .doc-t { font: 16px/31px "맑은 고딕", "Malgun Gothic", sans-serif; word-break: keep-all } .doc-t p { margin: 0 } .doc-t .s { padding-left: 1.2em } .doc-t .gap { margin-top: 20px } .auto { border-bottom: 1.5px dotted #8d8676 }
+.book .bx-e.pen { background: #fff } .book .bx-e.pen::after { left: auto; right: -25px; top: 3px }
+/* 영수증 */
+.tape-w { overflow: hidden; margin-top: 16px } 
+.tape { background: #fffdf8; color: #111; padding: 22px 20px 30px; font: 500 14px/20px var(--mono); font-variant-numeric: tabular-nums; clip-path: polygon(0.00% 7px, 3.85% 0px, 7.69% 7px, 11.54% 0px, 15.38% 7px, 19.23% 0px, 23.08% 7px, 26.92% 0px, 30.77% 7px, 34.62% 0px, 38.46% 7px, 42.31% 0px, 46.15% 7px, 50.00% 0px, 53.85% 7px, 57.69% 0px, 61.54% 7px, 65.38% 0px, 69.23% 7px, 73.08% 0px, 76.92% 7px, 80.77% 0px, 84.62% 7px, 88.46% 0px, 92.31% 7px, 96.15% 0px, 100.00% 7px, 100.00% calc(100% - 7px), 96.15% calc(100% - 0px), 92.31% calc(100% - 7px), 88.46% calc(100% - 0px), 84.62% calc(100% - 7px), 80.77% calc(100% - 0px), 76.92% calc(100% - 7px), 73.08% calc(100% - 0px), 69.23% calc(100% - 7px), 65.38% calc(100% - 0px), 61.54% calc(100% - 7px), 57.69% calc(100% - 0px), 53.85% calc(100% - 7px), 50.00% calc(100% - 0px), 46.15% calc(100% - 7px), 42.31% calc(100% - 0px), 38.46% calc(100% - 7px), 34.62% calc(100% - 0px), 30.77% calc(100% - 7px), 26.92% calc(100% - 0px), 23.08% calc(100% - 7px), 19.23% calc(100% - 0px), 15.38% calc(100% - 7px), 11.54% calc(100% - 0px), 7.69% calc(100% - 7px), 3.85% calc(100% - 0px), 0.00% calc(100% - 7px)) }
+.tape-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-family: var(--font) } .tape-h h2 { font: 400 26px/32px var(--display-ko) }
+.tape ol { list-style: none; margin: 0; padding: 0; max-height: 36vh; overflow-y: auto; scrollbar-width: thin } .tape li { display: grid; grid-template-columns: 1fr auto; padding: 7px 0; border-top: 1px dashed #cfc6b3 } .tape li b { grid-column: 1 / -1; font: 600 14px/20px var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .tape li span { color: #5d5a52 } .tape li .v { color: #111 }
+.tape.live li { animation: hit .9s } @keyframes hit { from { background: #ffe927 } }
+.sum { margin: 0; display: grid; grid-template-columns: auto 1fr; align-items: baseline; border-top: 2px solid #111; padding: 12px 0 0 } .sum dt { font: 600 14px/28px var(--font) } .sum dd { margin: 0; text-align: right } .sum .tot { font: 400 32px/40px var(--display-ko); letter-spacing: 0 } .sum .ko { grid-column: 1 / -1; text-align: right; font: 500 13px/20px var(--font); color: #5d5a52; margin-bottom: 14px; word-break: keep-all }
+.sum .left { font-size: 18px; font-weight: 600 } .sum.over .left { color: #c4141b } .sum .rule { grid-column: 1 / -1; border-top: 1px dashed #cfc6b3; padding: 0; height: 8px }
+.sum input { width: 100%; height: 32px; border: 0; border-bottom: 1.5px solid #111; border-radius: 0; background: #f6f2ea; padding: 0 4px; text-align: right; font: inherit; font-size: 15px } .sum input:hover { background: #ffe9a8 } .sum input:focus { background: #fff3c4; outline: 2px solid #111; box-shadow: none }
+.legend { margin: 10px 0 0; font: 500 13.5px/20px var(--font); color: #5d5a52 }
+@media (max-width: 1180px) { .bk .x { opacity: 1 } }
+@media (min-width: 701px) and (max-width: 1180px) { .bx-rail { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; padding-bottom: 20px } .tape-w { margin: 0 } }
+@media (min-width: 701px) and (max-width: 900px) { .book { padding: 36px 32px 40px } .bk { font-size: 15px } .bk input, .bk .amt { padding: 0 8px } .bk th { padding: 8px } .bk col:nth-child(1) { width: 28px !important } .bk col:nth-child(4) { width: 54px !important } .bk col:nth-child(5) { width: 56px !important } .bk col:nth-child(6) { width: 84px !important } .bk col:nth-child(7) { width: 88px !important } }
+@media (max-width: 700px) {
+  .book { padding: 24px 16px 28px } .bk-top { display: block } .bk-title { font-size: 23px; line-height: 33px; margin-bottom: 12px } .bk-bar h2 { flex-basis: 100% } .cp { height: 38px; line-height: 36px } .tape-w { max-width: none }
+  .bk, .bk tbody, .bk tfoot { display: block } .bk thead, .bk colgroup, .bk .i { display: none }
+  .bk tbody { border-top: 2px solid #111 } .bk tbody tr { display: grid; grid-template-columns: 62px 58px 16px minmax(0, 1fr) minmax(0, 1.1fr); padding: 6px 0 8px; border-bottom: 1px solid #ddd5c4; position: relative }
+  .bk tbody td { border: 0; height: auto } .bk td input { height: 38px; padding: 0 6px } .bk .f-name { grid-area: 1 / 1 / 2 / 6; padding-right: 40px; font-weight: 600 } .bk .f-spec { grid-area: 2 / 1 / 3 / 6; font-size: 14.5px } .bk .f-qty { grid-area: 3 / 1 } .bk .f-unit { grid-area: 3 / 2; text-align: left } .bk .f-price { grid-area: 3 / 4 } .bk .amt { grid-area: 3 / 5; line-height: 38px; padding: 0 6px } .bk .del { position: absolute; right: 0; top: 8px }
+  .bk tbody tr:not(.new)::after { content: "×"; grid-area: 3 / 3; line-height: 38px; text-align: center; color: #5d5a52 } .bk .x { width: 36px; height: 36px }
+  .bk tr.new :is(.f-spec, .f-qty, .f-unit, .f-price, .amt, .del) { display: none } .bk tr.new { border: 0 }
+  .bk input:not(:focus):not(:hover) { background: #faf7f1 } .bk td.pen::after { right: 2px; top: -6px }
+  .bk tfoot tr { display: flex; justify-content: space-between; border-top: 2px solid #111 } .bk tfoot td { border: 0; height: 50px; line-height: 50px } .bk tfoot td:empty { display: none } .doc-t { font-size: 16px; line-height: 29px }
+}
+@media (prefers-reduced-motion: reduce) { .fresh td, .tape.live li { animation: none !important } }
+/* 앱에서 더한 것 */
+.bk-bar h2 small { font: 500 13px/20px var(--font); color: #5d5a52; margin-left: 10px } .cp.dash { border-style: dashed } .cp.plain { border-color: transparent; background: none; font-weight: 500 }
+.sum .in { justify-self: end; width: 130px } .sum .left.over { color: #c4141b }
+.bk td > div { display: contents }
+/* 검수조서와 수당 */
+.facts { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 10px 18px; margin: 0 0 32px; font: 500 16px/26px var(--font) } .facts dt { font-weight: 600; color: #5d5a52; font-size: 14px } .facts dd { margin: 0 }
+.sig { text-align: right } .proof { margin-top: 36px } .proof .deskb { min-height: 0 } .proof h2 { font: 700 19px/28px var(--serif); margin: 0 0 4px } .proof .lead { margin: 0 0 20px; font: 500 14.5px/22px var(--font) }
+.bk select:hover { background: #ffe9a8 } .bk select:focus { background: #fff3c4; outline: 2px solid #111; outline-offset: -1px }
+.sum .sub { font-size: 14px }
+@media (min-width: 701px) and (max-width: 900px) { .bk.pay { font-size: 14.5px } .bk.pay col:nth-child(2) { width: 104px !important } .bk.pay col:nth-child(4) { width: 44px !important } .bk.pay col:nth-child(5) { width: 50px !important } .bk.pay col:nth-child(6) { width: 80px !important } .bk.pay col:nth-child(7) { width: 112px !important } .bk.pay col:nth-child(8) { width: 84px !important } }
+@media (max-width: 700px) {
+  .facts { grid-template-columns: auto 1fr } .proof { margin-top: 24px }
+  .bk .f-tax { grid-area: 4 / 1 / 5 / 6 } .bk td select { height: 38px; background: #faf7f1 } .bk tr.new .f-tax { display: none }
+  .bk.pay .amt::before { content: attr(data-l) " "; font: 500 12px/38px var(--font); color: #5d5a52 } .bk.pay .amt { grid-area: 4 / 4 / 5 / 6 } .bk.pay .f-tax { grid-area: 4 / 1 / 5 / 4 } .bk.pay .f-price { grid-area: 3 / 4 / 4 / 6 }
+}
+.book .sig .bx-e.pen::after { right: auto; left: -9px; top: -11px }
+.bk tfoot td { white-space: nowrap }
+@media (min-width: 701px) and (max-width: 900px) { .bk tfoot td { font-size: 15px; padding: 0 8px } }

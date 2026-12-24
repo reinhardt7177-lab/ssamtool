@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Edit } from '../job/Edit'
-import { downloadBlob } from '../lib/files'
-import { htmlToHwpx } from '../lib/hwp'
 import { bare, goTo, paperKeys, type Lists } from '../lib/paper'
 import type { Mark } from '../lib/pen'
+import { PenNote, SayLine, useExport, type Say } from './Rail'
 
-export type Say = string | { text: string; undo: () => void }
+export type { Say }
 // 쓰는 종이에만 있는 것. 서류를 그릴 때 이것이 없으면 글만 그린다 (인쇄·저장·작은 종이)
 export interface Paper {
   slot: (p: string, value: string, ask: string, onPasteLines?: (s: string) => void) => ReactNode
@@ -80,32 +79,12 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
     },
   }
 
-  const saveHwpx = async () => {
-    setSay('한글 파일 만드는 중… (처음 한 번은 한글 엔진을 받아요)')
-    try {
-      downloadBlob(await htmlToHwpx(out.current!.innerHTML), `${fileName.replace(/[\\/:*?"<>|]/g, '_')}.hwpx`)
-      setSay('한글 파일로 저장했어요.')
-    } catch (e) { setSay(`한글 파일을 만들지 못했어요: ${(e as Error).message ?? e}`) }
-  }
-  const copy = async () => {
-    const node = out.current!
-    const done = copyText === undefined ? '복사했어요. 한글에서 Ctrl+V로 붙여넣으세요.' : '글을 복사했어요. 기안 창에 Ctrl+V로 붙여넣으세요.'
-    try {
-      if (copyText !== undefined) await navigator.clipboard.writeText(copyText)
-      else await navigator.clipboard.write([new ClipboardItem({
-        'text/html': new Blob([`<html><body>${node.innerHTML}</body></html>`], { type: 'text/html' }),
-        'text/plain': new Blob([node.innerText], { type: 'text/plain' }),
-      })])
-      setSay(done)
-    } catch {
-      const range = document.createRange(), sel = getSelection()
-      range.selectNodeContents(node)
-      sel?.removeAllRanges(); sel?.addRange(range)
-      const ok = document.execCommand('copy')
-      sel?.removeAllRanges()
-      setSay(ok ? done : '이 브라우저에서는 복사가 막혀 있어요. 한글로 저장을 써 주세요.')
-    }
-  }
+  const { saveHwpx, copy } = useExport(out, fileName, setSay, copyText)
+  const notes = list.map(m => ({
+    key: m.p, text: m.text, go: () => goTo(m.p),
+    fix: m.fix && { label: m.fix.label, run: () => { write(m.p, m.fix!.value); setSay('고쳤어요.') } },
+    keep: m.soft ? { run: () => setOkay(o => [...o, m.p + m.text]) } : undefined,
+  }))
 
   return (
     <>
@@ -116,28 +95,13 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
         </section>
 
         <aside className="bx-rail">
-          <div className="bx-note" aria-live="polite">
-            {list.length ? (
-              <>
-                <h2>빨간펜 <em>{list.length}곳</em></h2>
-                <p>누르면 그 자리로 가요.</p>
-                <ol>
-                  {list.map((m, i) => (
-                    <li key={m.p}><i>{i + 1}</i><button className="go" onClick={() => goTo(m.p)}>{m.text}</button>
-                      {m.fix && <button className="fix" onClick={() => { write(m.p, m.fix!.value); setSay('고쳤어요.') }}>{m.fix.label}</button>}
-                      {m.soft && <button className="keep" onClick={() => setOkay(o => [...o, m.p + m.text])}>그대로 두기</button>}
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : <><h2>빨간펜 없음</h2><p>날짜와 요일, 빈칸, 쪽수를 봤어요. 이제 내보내도 돼요.</p></>}
-          </div>
+          <PenNote list={notes} clear="날짜와 요일, 빈칸, 쪽수를 봤어요. 이제 내보내도 돼요." />
           <div className="bx-out">
             <button className="main" onClick={() => print()}>인쇄 · PDF로 저장</button>
             <button onClick={saveHwpx}>한글로 저장</button>
             <button onClick={copy}>{copyText === undefined ? '한글에 붙일 복사' : '글 복사'}</button>
           </div>
-          <p className="bx-say" role="status">{typeof say === 'string' ? say : <>{say.text} <button onClick={() => { say.undo(); setSay('되돌렸어요.') }}>되돌리기</button></>}</p>
+          <SayLine say={say} setSay={setSay} />
           {tray}
         </aside>
 

@@ -1,169 +1,149 @@
-import { useState } from 'react'
 import JSZip from 'jszip'
-import { DropZone } from '../../components/DropZone'
+import { useEffect, useRef, useState } from 'react'
+import { FileGroup, Pick } from '../../components/FileGroup'
+import { PickFiles, SayLine, useDrop, type Say } from '../../components/Rail'
 import { downloadBlob, extOf, formatBytes, withSuffix } from '../../lib/files'
 import { convertHwp, swapExt } from '../../lib/hwp'
-import { kindOf, shrinkToTarget, type ShrinkOptions, type ShrinkResult } from './shrink'
+import { kindOf, peekPhotos, shrinkToTarget, type Photo, type ShrinkResult } from './shrink'
+import '../../desk.css'
 
-interface Job {
-  file: File
-  status: 'wait' | 'run' | 'done' | 'error'
-  message: string
-  result?: ShrinkResult
+type Level = 'gentle' | 'normal' | 'strong'
+const LEVELS: Record<Level, { name: string; maxEdge: number; quality: number }> = {
+  gentle: { name: '살짝', maxEdge: 2400, quality: 0.85 },
+  normal: { name: '보통', maxEdge: 1600, quality: 0.75 },
+  strong: { name: '많이', maxEdge: 1200, quality: 0.6 },
 }
-
-const PRESETS = [
-  { id: 'gentle', name: '살짝 (화면용 화질 유지)', maxEdge: 2400, quality: 0.85 },
-  { id: 'normal', name: '보통 (공문 첨부 추천)', maxEdge: 1600, quality: 0.75 },
-  { id: 'strong', name: '많이 (용량 최우선)', maxEdge: 1200, quality: 0.6 },
-]
+interface Job { id: number; name: string; size: number; file?: File; photos: Photo[]; note: string; bad?: string; done?: { how: string; result: ShrinkResult } }
+const ACCEPT = '.hwp,.hwpx,.docx,.xlsx,.pptx'
+const SHOWN = 24 // 사진이 아주 많은 문서는 앞의 것만 펼친다
+let seq = 0
 
 export function DocShrink() {
   const [jobs, setJobs] = useState<Job[]>([])
-  const [preset, setPreset] = useState('normal')
-  const [pngToJpeg, setPngToJpeg] = useState(true)
-  const [targetMb, setTargetMb] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [rejected, setRejected] = useState<string[]>([])
+  const [level, setLevel] = useState<Level>('normal')
+  const [pngToJpeg, setPng] = useState(true)
+  const [mb, setMb] = useState('')
+  const [say, setSay] = useState<Say>('')
+  const how = `${level}|${pngToJpeg}|${Number(mb) > 0 ? Number(mb) : 0}`
+  const patch = (id: number, p: Partial<Job>) => setJobs(js => js.map(j => (j.id === id ? { ...j, ...p } : j)))
 
-  const add = (files: File[]) => {
-    const can = (f: File) => kindOf(f.name) || extOf(f.name) === 'hwp'
-    const ok = files.filter(can)
-    setRejected(files.filter(f => !can(f)).map(f => f.name))
-    setJobs(j => [...j, ...ok.map(file => ({ file, status: 'wait' as const, message: '대기' }))])
-  }
-
-  const update = (i: number, patch: Partial<Job>) => setJobs(js => js.map((j, k) => (k === i ? { ...j, ...patch } : j)))
-
-  const run = async () => {
-    setBusy(true)
-    const p = PRESETS.find(p => p.id === preset)!
-    const opt: ShrinkOptions = { maxEdge: p.maxEdge, quality: p.quality, pngToJpeg }
-    const target = Number(targetMb) > 0 ? Number(targetMb) * 1024 * 1024 : null
-    for (let i = 0; i < jobs.length; i++) {
-      if (jobs[i].status === 'done') continue
-      update(i, { status: 'run', message: '여는 중' })
+  const add = async (files: File[]) => {
+    const ok = files.filter(f => kindOf(f.name) || extOf(f.name) === 'hwp'), no = files.filter(f => !ok.includes(f))
+    setSay(no.length ? `넣지 못한 파일: ${no.map(f => f.name).join(', ')}. 한글, 워드, 엑셀, PPT만 줄일 수 있어요.` : '')
+    const fresh = ok.map(f => ({ f, id: ++seq }))
+    setJobs(js => [...js, ...fresh.map(({ f, id }) => ({ id, name: f.name, size: f.size, photos: [], note: '여는 중…' }))])
+    for (const { f, id } of fresh) {
       try {
-        let file = jobs[i].file
-        if (extOf(file.name) === 'hwp') {
-          update(i, { message: 'HWPX로 바꾸는 중' })
-          file = new File([await convertHwp(file, 'hwpx')], swapExt(file.name, 'hwpx'))
-          update(i, { file })
-        }
-        const { result } = await shrinkToTarget(file, opt, target, msg => update(i, { message: msg }))
-        const missed = target && result.after > target
-        update(i, {
-          status: 'done', result,
-          message: missed ? `목표(${targetMb}MB)까지는 못 줄였어요. 사진 말고 다른 내용이 큰 파일일 수 있어요.` : '완료',
-        })
-      } catch (e) {
-        update(i, { status: 'error', message: (e as Error).message })
-      }
+        let file = f
+        if (extOf(f.name) === 'hwp') { patch(id, { note: 'HWPX로 바꾸는 중…' }); file = new File([await convertHwp(f, 'hwpx')], swapExt(f.name, 'hwpx')) }
+        patch(id, { file, name: file.name, photos: await peekPhotos(file), note: '줄이는 중…' })
+      } catch (e) { patch(id, { bad: `열지 못했어요: ${(e as Error).message}` }) }
     }
-    setBusy(false)
   }
+  useDrop(add)
 
-  const save = (j: Job) => j.result && downloadBlob(j.result.blob, withSuffix(j.file.name, '_용량줄임'))
+  // 파일을 놓거나 정도를 바꾸면 하나씩 다시 줄인다. 줄이는 사이에 정도가 또 바뀌면 그 결과는 버린다
+  const next = jobs.find(j => j.file && !j.bad && j.done?.how !== how), want = useRef(how)
+  useEffect(() => { want.current = how })
+  const nextId = next?.id
+  useEffect(() => {
+    if (!next) return
+    let live = true
+    const wait = setTimeout(async () => {
+      const [lv, png, target] = how.split('|')
+      try {
+        const { result } = await shrinkToTarget(next.file!, { ...LEVELS[lv as Level], pngToJpeg: png === 'true' }, +target ? +target * 1024 * 1024 : null, s => { if (live) patch(next.id, { note: s }) })
+        if (live && want.current === how) patch(next.id, { done: { how, result } })
+      } catch (e) { if (live) patch(next.id, { bad: (e as Error).message }) }
+    }, 250)
+    return () => { live = false; clearTimeout(wait) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- next는 nextId가 같으면 같은 파일이다
+  }, [nextId, how])
+  const urls = useRef<Photo[]>([])
+  useEffect(() => { urls.current = jobs.flatMap(j => j.photos).concat(urls.current.filter(u => !jobs.some(j => j.photos.includes(u)))) })
+  useEffect(() => () => urls.current.forEach(p => URL.revokeObjectURL(p.url)), [])
 
+  const ready = jobs.filter(j => j.done?.how === how), busy = jobs.some(j => !j.bad && j.done?.how !== how)
+  const before = ready.reduce((s, j) => s + j.size, 0), after = ready.reduce((s, j) => s + j.done!.result.after, 0)
+  const save = (j: Job) => downloadBlob(j.done!.result.blob, withSuffix(j.name, '_용량줄임'))
   const saveAll = async () => {
-    const done = jobs.filter(j => j.result)
-    if (done.length === 1) return save(done[0])
-    const zip = new JSZip()
-    done.forEach(j => zip.file(withSuffix(j.file.name, '_용량줄임'), j.result!.blob))
-    downloadBlob(await zip.generateAsync({ type: 'blob' }), '용량줄인_문서.zip')
+    if (ready.length === 1) save(ready[0])
+    else {
+      const zip = new JSZip(), taken = new Set<string>()
+      for (const j of ready) {
+        let n = withSuffix(j.name, '_용량줄임')
+        for (let k = 2; taken.has(n); k++) n = withSuffix(j.name, `_용량줄임(${k})`)
+        taken.add(n); zip.file(n, j.done!.result.blob)
+      }
+      downloadBlob(await zip.generateAsync({ type: 'blob' }), '용량줄인_문서.zip')
+    }
+    setSay('저장했어요. 원본은 그대로 있어요.')
   }
+  const remove = (js: Job[], text: string) => { const was = jobs; setJobs(js); setSay({ text, undo: () => setJobs(was) }) }
+  const pct = (a: number, b: number) => Math.max(0, Math.round((1 - a / b) * 100))
 
-  const totalBefore = jobs.reduce((s, j) => s + (j.result?.before ?? 0), 0)
-  const totalAfter = jobs.reduce((s, j) => s + (j.result?.after ?? 0), 0)
-
+  if (!jobs.length) return (
+    <div className="bench solo wide">
+      <section className="deskb">
+        <div className="empty"><strong>무거운 문서를<br />놓으세요</strong><p>한글, 워드, 엑셀, PPT 속 사진만 다시 압축해요. 글과 표는 그대로예요.</p>
+          <div><PickFiles accept={ACCEPT} onFiles={add}>파일 고르기</PickFiles></div></div>
+      </section>
+      <aside className="bx-rail"><SayLine say={say} setSay={setSay} /></aside>
+    </div>
+  )
   return (
-    <div className="grid-2 even">
-      <section className="panel">
-        <div className="panel-head"><h2>파일 넣기</h2><span className="meta">여러 개 한 번에</span></div>
-        <DropZone
-          accept=".hwp,.hwpx,.docx,.xlsx,.pptx"
-          label="한글 · 워드 · 엑셀 · PPT 파일"
-          hint="예전 한글 형식(.hwp)은 HWPX로 바꾼 뒤 줄여서 .hwpx로 저장해요."
-          onFiles={add}
-        />
-        {rejected.length > 0 && (
-          <p className="note warn">
-            넣지 못한 파일: {rejected.join(', ')}
-          </p>
-        )}
-        <div className="row">
-          <label className="field">줄이는 정도
-            <select value={preset} onChange={e => setPreset(e.target.value)}>
-              {PRESETS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-          <label className="field">목표 용량 (선택)
-            <span className="row" style={{ gap: 8, alignItems: 'center' }}>
-              <input type="number" min="0" step="0.5" placeholder="10" value={targetMb} onChange={e => setTargetMb(e.target.value)} /> MB 이하
-            </span>
-          </label>
+    <div className="bench solo wide">
+      <section className="deskb">
+        <div className="db-bar">
+          <span className="db-count">문서 {jobs.length}개, 사진 {jobs.reduce((s, j) => s + j.photos.length, 0)}장</span>
+          <Pick legend="줄이는 정도" value={level} onPick={setLevel} options={(Object.keys(LEVELS) as Level[]).map(k => [k, LEVELS[k].name])} />
         </div>
-        <label className="check">
-          <input type="checkbox" checked={pngToJpeg} onChange={e => setPngToJpeg(e.target.checked)} />
-          투명하지 않은 PNG는 JPG로 바꾸기 (HWPX만)
-        </label>
-        <p className="note">사진만 다시 압축하고 글·표·서식은 그대로 둬요. 원본은 그대로 두고 "_용량줄임"이 붙은 새 파일로 저장해요.</p>
-        <div className="row">
-          <button className="btn primary" disabled={!jobs.length || busy} onClick={run}>{busy ? '줄이는 중…' : `용량 줄이기${jobs.length ? ` (${jobs.length}개)` : ''}`}</button>
-          <button className="btn" disabled={!jobs.length || busy} onClick={() => setJobs([])}>목록 비우기</button>
+        <div className="board flat">
+          {jobs.map(j => (
+            <FileGroup key={j.id} name={j.name} onDrop={() => remove(jobs.filter(x => x !== j), `‘${j.name}’ 파일을 뺐어요.`)}>
+              {j.photos.length ? (
+                <div className="pgs">
+                  {j.photos.slice(0, SHOWN).map(p => {
+                    const r = j.done?.how === how ? j.done.result.images.find(x => x.path === p.path) : undefined, less = r && r.after < r.before
+                    return (
+                      <figure key={p.path} className={`ph${r && !less ? ' same' : ''}`} title={r?.note}>
+                        <img src={p.url} alt="" loading="lazy" decoding="async" />
+                        <figcaption>{less ? <><s>{formatBytes(p.size)}</s><b>{formatBytes(r.after)}</b></> : <>{formatBytes(p.size)}{r && ' 그대로'}</>}</figcaption>
+                      </figure>
+                    )
+                  })}
+                  {j.photos.length > SHOWN && <span className="ph-more">사진 {j.photos.length - SHOWN}장 더</span>}
+                </div>
+              ) : <p className="grp-none">{j.bad ?? (j.done ? '이 문서에는 줄일 사진이 없어요.' : j.note)}</p>}
+            </FileGroup>
+          ))}
+          <PickFiles className="add" accept={ACCEPT} onFiles={add}>+ 파일 더하기</PickFiles>
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>결과</h2>
-          <button className="btn small" disabled={!jobs.some(j => j.result) || busy} onClick={saveAll}>모두 저장</button>
+      <aside className="bx-rail">
+        <div className="memo">
+          <div className="memo-h"><h2>줄인 결과</h2></div>
+          <ol className="got">
+            {jobs.map(j => {
+              const r = j.done?.how === how ? j.done.result : undefined, target = Number(mb) * 1024 * 1024
+              return (
+                <li key={j.id}><b title={j.name}>{j.name}</b>{r && <button className="bx-chip" onClick={() => save(j)}>저장</button>}
+                  {j.bad ? <span className="bad">{j.bad}</span> : r ? <small>{formatBytes(j.size)} → {formatBytes(r.after)}</small> : <small role="status">{j.file && j.id !== nextId ? '차례를 기다려요' : j.note}</small>}
+                  {r && <span className="gauge"><i style={{ width: `${Math.min(100, Math.max(2, (r.after / j.size) * 100))}%` }} /></span>}
+                  {r && target > 0 && r.after > target && <span className="bad">{mb}MB까지는 못 줄였어요. 사진 말고 다른 내용이 클 수 있어요.</span>}
+                </li>
+              )
+            })}
+          </ol>
+          {before > 0 && <p className="cut">{busy ? '줄이는 중…' : '줄어든 용량'}<strong>{pct(after, before)}%</strong></p>}
         </div>
-        {jobs.length === 0 ? (
-          <>
-            <p className="note empty-line">파일을 넣으면 여기에 원래 용량과 줄인 용량이 나와요.</p>
-            <table className="list">
-              <thead><tr><th>줄이는 정도</th><th className="num">사진 긴 변</th><th className="num">JPG 화질</th></tr></thead>
-              <tbody>
-                {PRESETS.map(p => (
-                  <tr key={p.id}><td>{p.name}</td><td className="num">{p.maxEdge.toLocaleString()} px</td><td className="num">{Math.round(p.quality * 100)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="note">사진 긴 변이 기준보다 크면 줄이고, 작으면 크기는 두고 화질만 맞춰요. 목표 용량을 적으면 맞을 때까지 다섯 번까지 더 줄여요.</p>
-          </>
-        ) : (
-          <div className="scroll-x">
-            <table className="list">
-              <thead><tr><th>파일</th><th className="num">원래</th><th className="num">줄인 뒤</th><th></th></tr></thead>
-              <tbody>
-                {jobs.map((j, i) => (
-                  <tr key={i}>
-                    <td>
-                      {j.file.name}
-                      {j.result ? (
-                        <span className="sub">
-                          <span className="meter" style={{ display: 'block', margin: '6px 0 4px' }}><i style={{ width: `${Math.max(2, (j.result.after / j.result.before) * 100)}%` }} /></span>
-                          {Math.round((1 - j.result.after / j.result.before) * 100)}% 줄임 · 사진 {j.result.images.length}장 중 {j.result.images.filter(x => x.after < x.before).length}장 압축
-                        </span>
-                      ) : (
-                        <span className={`sub${j.status === 'error' ? ' warn' : ''}`}>{j.message}</span>
-                      )}
-                      {j.result && j.message !== '완료' && <span className="sub warn">{j.message}</span>}
-                    </td>
-                    <td className="num">{formatBytes(j.file.size)}</td>
-                    <td className="num">{j.result ? formatBytes(j.result.after) : '–'}</td>
-                    <td className="num">{j.result && <button className="btn small" onClick={() => save(j)}>저장</button>}</td>
-                  </tr>
-                ))}
-              </tbody>
-              {totalBefore > 0 && (
-                <tfoot><tr><td>합계</td><td className="num">{formatBytes(totalBefore)}</td><td className="num">{formatBytes(totalAfter)}</td><td className="num">{Math.round((1 - totalAfter / totalBefore) * 100)}%↓</td></tr></tfoot>
-              )}
-            </table>
-          </div>
-        )}
-      </section>
+        <label className="want">목표 용량 <input inputMode="decimal" placeholder="없음" value={mb} onChange={e => setMb(e.target.value.replace(/[^\d.]/g, ''))} /> MB 이하</label>
+        <label className="fit"><input type="checkbox" checked={pngToJpeg} onChange={e => setPng(e.target.checked)} />투명하지 않은 PNG는 JPG로 (한글 문서만)</label>
+        <div className="bx-out"><button className="main" onClick={saveAll} disabled={!ready.length || busy}>{ready.length > 1 ? '묶어서 저장' : '줄인 파일 저장'}</button><button onClick={() => remove([], '책상을 비웠어요.')}>모두 비우기</button></div>
+        <SayLine say={say} setSay={setSay} />
+      </aside>
+      <div className="bx-dock"><button className="main" onClick={saveAll} disabled={!ready.length || busy}>{busy ? '줄이는 중…' : `${formatBytes(after)}로 저장`}</button></div>
     </div>
   )
 }

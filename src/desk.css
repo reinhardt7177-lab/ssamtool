@@ -1,0 +1,68 @@
+/* 파일 도구: 파일철 위에 쪽을 펼쳐 놓는다 */
+.deskb { min-width: 0; min-height: 560px; display: flex; flex-direction: column }
+.db-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-bottom: 28px; min-height: 48px }
+.db-count { font: 700 19px/28px var(--serif); margin-right: auto }
+.nup { display: flex; align-items: center; gap: 6px; border: 0; margin: 0; padding: 0; font: 600 14px/20px var(--font) } .nup legend { float: left; padding: 0; margin-right: 8px }
+.nup button { width: 44px; height: 48px; border: 0; border-radius: 4px; background: none; color: inherit; display: grid; place-items: center; gap: 0; font: 600 12px/14px var(--font); padding: 4px 0 }
+.nup i { display: grid; gap: 1.5px; background: currentColor; border: 1.5px solid currentColor; width: 17px; height: 24px } .nup .l i { width: 24px; height: 17px; margin: 3.5px 0 } .nup b { background: var(--c); display: block }
+.nup button:hover { background: rgba(255, 255, 255, .22) } .nup [aria-pressed=true] { background: #fff !important; color: #111 } .nup [aria-pressed=true] b { background: #fff }
+.board { display: flex; flex-wrap: wrap; gap: 34px 32px; align-items: flex-start; align-content: flex-start; flex: 1; --h: 252px }
+.grp { min-width: 0; max-width: 100% }
+.grp-h { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; height: 58px; margin-bottom: 8px; font: 600 15px/20px var(--font); width: 0; min-width: 100% }
+.grp-h .no { flex: none; height: 26px; border: 0; border-radius: 3px; background: #111; color: #fff; padding: 0 9px; font: 600 13px/26px var(--font); cursor: grab; touch-action: none } .grp-h .no:hover { background: #fff; color: #111 }
+.grp-h .nm { grid-area: 2 / 1 / 3 / 3; justify-self: start; max-width: calc(100% + 8px); margin-left: -4px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px 4px; border-radius: 2px; cursor: text } .grp-h .nm:hover { background: rgba(255, 255, 255, .22) } .grp-h .nm:empty { min-width: 5em } .grp-h .nm:empty::before { content: attr(data-ask); opacity: .8 } .grp-h .nm:focus { background: #fff3c4; color: #111; outline: 2px solid #111; text-overflow: clip }
+.grp-h .rm { grid-area: 1 / 2; justify-self: end; width: 26px; height: 26px; border: 0; border-radius: 4px; background: none; color: inherit; font: 400 18px/1 var(--font); opacity: 0 } .grp:hover .rm, .rm:focus-visible { opacity: 1 } .grp-h .rm:hover { background: #fff; color: #a3161b }
+.pgs { display: flex; flex-wrap: wrap; gap: 14px 12px }
+.pg { position: relative; height: var(--ph, var(--h)); width: calc(var(--ph, var(--h)) * var(--r)); background: #fff; color: #111; border-radius: 1px; cursor: grab; user-select: none; outline: 0 }
+.pg img { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); pointer-events: none; transition: transform .35s var(--ease) }
+.pg.side img { width: calc(var(--ph, var(--h))); height: calc(var(--ph, var(--h)) * var(--r)) }
+.pg:hover, .pg.sel, .pg:focus-visible { box-shadow: 0 0 0 3px #111 }
+.pg .n { position: absolute; left: 0; bottom: 0; min-width: 24px; height: 22px; padding: 0 6px; background: #111; color: #fff; font: 600 12px/22px var(--font); text-align: center }
+.pg .pen { position: absolute; left: -9px; top: -9px; width: 24px; height: 24px; border-radius: 50%; background: #c4141b; color: #fff; font: 700 13px/24px var(--font); text-align: center; z-index: 2 }
+.pg .ops { position: absolute; right: 0; bottom: 0; display: none; background: #111 } .pg:hover .ops, .pg.sel .ops, .pg:focus-within .ops { display: flex }
+.ops button { width: 32px; height: 32px; border: 0; background: none; color: #fff; padding: 0; display: grid; place-items: center } .ops button:hover { background: #fff; color: #111 } .ops svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.ops .mv { display: none }
+.pg.hole { background: rgba(0,0,0,.28); box-shadow: none } .pg.hole > * { visibility: hidden }
+.grp.hole { opacity: .35 }
+.ghost { position: fixed; z-index: 60; pointer-events: none; transform: rotate(-3deg) scale(1.04); transform-origin: center; box-shadow: 0 18px 34px rgba(0,0,0,.38); margin: 0 } .ghost .ops { display: none !important }
+.add { opacity: 1; height: var(--h); width: calc(var(--h) * .707); align-self: flex-end; border: 2px dashed currentColor; border-radius: 2px; background: none; color: inherit; font: 600 15px/22px var(--font); padding: 12px; cursor: pointer; display: grid; place-content: center; text-align: center } .add small { display: block; font: 500 13px/18px var(--font); margin-top: 6px } .add:hover { background: #fff; color: #111; border-style: solid }
+.board.up .add { height: 300px; width: 212px }
+.sh { position: relative; background: #fff; border-radius: 1px; display: grid; padding: 6px; place-items: center } .sh .pg::after { content: ""; position: absolute; inset: 0; border: 1px solid #cfc6b3; pointer-events: none } .sh .pg img { pointer-events: none } .sh .pg .n { height: 18px; line-height: 18px; font-size: 11px; min-width: 18px; padding: 0 4px }
+.sh .ops button { width: 26px; height: 26px }
+.shw { font: 600 14px/20px var(--font) } .shw span { display: block; margin-bottom: 10px }
+.empty { flex: 1; display: grid; place-content: center; justify-items: start; gap: 20px; border: 2px dashed currentColor; border-radius: 3px; min-height: 520px; padding: 32px }
+.empty strong { font: 400 clamp(32px, 4.4vw, 64px)/1.16 var(--display-ko); word-break: keep-all } .empty p { margin: 0; font: 500 16px/26px var(--font) } .empty div { display: flex; flex-wrap: wrap; gap: 8px }
+.empty button { height: 50px; padding: 0 22px; border: 0; border-radius: 4px; background: #111; color: #fff; font: 600 16px/20px var(--font) } .empty button + button { background: #fff; color: #111 } .empty button:hover { box-shadow: 0 0 0 3px #fff }
+.bench.solo:has(.empty) { grid-template-columns: minmax(0, 1fr); gap: 0 } .bench:has(.empty) .bx-rail { position: static }
+body.drop-over .bench { box-shadow: inset 0 0 0 6px #fff }
+.memo { background: var(--paper); color: var(--text); border-radius: 3px; padding: 20px }
+.memo-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px } .memo-h h2 { font: 400 26px/32px var(--display-ko) }
+.memo ol { list-style: none; margin: 0; padding: 0; font: 15px/26px "맑은 고딕", "Malgun Gothic", sans-serif } .memo li { display: grid; grid-template-columns: 38px auto minmax(0, 1fr); word-break: keep-all } .memo li > b { font-weight: 400 } .memo li > i { font-style: normal; padding-right: 5px }
+.memo .bx-e { border-radius: 2px; background: #f6f2ea; cursor: text } .memo .bx-e:hover { background: #ffe9a8 } .memo .bx-e:focus { background: #fff3c4; outline: 2px solid #111 }
+.memo + .bx-note, .bx-note + .memo { margin-top: 16px }
+.fname { display: flex; align-items: baseline; margin-top: 16px; font: 600 15px/24px var(--font) } .fname input { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: inherit; padding: 6px 0; height: 38px } .fit { display: flex; gap: 10px; align-items: center; margin-top: 14px; font: 600 14.5px/20px var(--font) } .fit input { width: 18px; height: 18px; accent-color: #111; margin: 0 }
+.fname input:focus { outline: 0; box-shadow: none; background: #fff3c4; color: #111 }
+.bx-out .main:disabled { opacity: .5 }
+@media (min-width: 1700px) { .board { --h: 292px } .bench.solo.wide { grid-template-columns: minmax(0, 1fr) 340px } }
+@media (max-width: 1180px) { .fname { margin: 8px 0 20px } }
+@media (hover: none), (max-width: 1180px) { .ops .mv { display: grid } .pg:not(.sh .pg) .ops { left: 0; justify-content: space-between } .pg.sel:not(.sh .pg) .n { bottom: 38px } .pg:hover:not(.sel) .ops { display: none } .grp-h .rm { opacity: 1 } }
+@media (max-width: 700px) {
+  .board { --h: calc((100vw - 92px) / 2 / .707); gap: 26px 12px } .pgs { gap: 12px } .deskb { min-height: 0 } .db-bar { margin-bottom: 20px; gap: 8px } .db-count { flex-basis: 100% } .nup button { width: 40px }
+  .ops button { width: 34px; height: 38px } .grp { max-width: 100% } .empty { min-height: 60vh; padding: 20px } .sh .ops { display: none !important }
+}
+@media (prefers-reduced-motion: reduce) { .pg img { transition: none } }
+/* 파일마다 한 묶음: 용량 줄이기, 형식 변환 */
+.grp-h span.no { cursor: default } .grp-h span.no:hover { background: #111; color: #fff } .grp-h span.nm, .grp-h span.nm:hover { cursor: default; background: none }
+.pick { display: flex; align-items: center; gap: 6px; border: 0; margin: 0; padding: 0; font: 600 15px/20px var(--font) } .pick legend { float: left; padding: 0; margin-right: 8px }
+.pick button { height: 44px; padding: 0 16px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit } .pick button:hover { background: rgba(255, 255, 255, .22) } .pick [aria-pressed=true] { background: #fff !important; color: #111 }
+.ph { margin: 0; height: 168px; min-width: 96px; max-width: 100%; position: relative; background: #fff } .ph img { display: block; height: 128px; min-width: 100%; max-width: 100%; object-fit: cover }
+.ph figcaption { height: 40px; padding: 0 9px; color: #111; font: 500 13px/40px var(--mono); white-space: nowrap } .ph figcaption b { font-weight: 600 } .ph figcaption s { color: #5d5a52; text-decoration-thickness: 1px; margin-right: 6px }
+.ph.same figcaption { color: #5d5a52 } .ph-more { align-self: center; font: 600 15px/22px var(--font) } .grp-none { background: #fff; color: #111; width: 200px; padding: 16px; font: 500 14.5px/22px var(--font); word-break: keep-all; margin: 0 }
+.cover-p { position: relative; height: var(--h); background: #fff; border-radius: 1px; overflow: hidden; display: grid; place-items: center; color: #5d5a52; font: 500 14px/20px var(--font) } .cover-p img { display: block; height: 100%; width: 100% } .cover-p span { position: absolute; left: 0; bottom: 0; background: #111; color: #fff; padding: 0 8px; font: 600 12px/22px var(--font) }
+.board.flat .add { height: 168px; width: 150px } .memo .got { font: 500 14.5px/20px var(--font) } .memo .got li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule) }
+.got b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .memo .got li > b { font-weight: 600 } .got small { font: 500 13px/18px var(--mono); color: #5d5a52 } .got .gauge { grid-column: 1 / -1; height: 6px; background: #e6dfd0; border-radius: 3px; overflow: hidden } .got .gauge i { display: block; height: 100%; background: #111; transition: width .5s var(--ease) } .got .bad { grid-column: 1 / -1; color: #a3161b }
+.memo .cut { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid #111; padding-top: 12px; margin-top: 4px; font: 600 14px/20px var(--font) } .memo .cut strong { font: 400 32px/40px var(--display-ko) }
+.want { display: flex; align-items: center; gap: 8px; margin-top: 14px; font: 600 14.5px/20px var(--font) } .want input { width: 76px; height: 38px; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-align: right; padding: 0 4px } .want input::placeholder { color: inherit; opacity: .75 } .want input:focus { background: #fff3c4; color: #111; outline: 0; box-shadow: none }
+.hint-l { margin: 14px 0 0; font: 500 14px/21px var(--font); word-break: keep-all }
+@media (max-width: 700px) { .pick { flex-wrap: wrap } .pick legend { flex: 0 0 100%; float: none } .pick button { padding: 0 12px } .board.flat .grp { width: 100% } .ph { height: 148px } .ph img { height: 108px } }
+.bx-out .main + button:last-child { grid-column: 1 / -1 }

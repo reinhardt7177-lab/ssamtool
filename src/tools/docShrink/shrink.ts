@@ -159,3 +159,16 @@ export async function shrinkToTarget(file: File, opt: ShrinkOptions, targetBytes
   }
   return { result, used: cur }
 }
+
+export interface Photo { path: string; size: number; url: string }
+// 문서 속 사진을 꺼내 본다 (줄이기 전에 책상에 펼쳐 보이려고)
+export async function peekPhotos(file: File): Promise<Photo[]> {
+  const kind = kindOf(file.name)
+  if (!kind) return []
+  const zip = await JSZip.loadAsync(file)
+  const found = Object.values(zip.files).filter(f => !f.dir && f.name.startsWith(MEDIA_DIR[kind]) && IMAGE_EXT.includes(extOf(f.name)))
+  return Promise.all(found.map(async f => {
+    const b = await f.async('blob')
+    return { path: f.name, size: b.size, url: URL.createObjectURL(new Blob([b], { type: MIME[extOf(f.name)] })) }
+  }))
+}

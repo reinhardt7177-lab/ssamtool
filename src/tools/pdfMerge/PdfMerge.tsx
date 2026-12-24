@@ -1,184 +1,140 @@
 import { useState } from 'react'
-import { degrees, PDFDocument } from 'pdf-lib'
-import { DropZone } from '../../components/DropZone'
+import { GRID, PageDesk } from '../../components/PageDesk'
+import { PenNote, penToDock, PickFiles, safe, SayLine, seeNote, useDrop, type Pen, type Say } from '../../components/Rail'
+import { Edit } from '../../job/Edit'
+import { dropPage, edit, ratio, rename, used, type Desk } from '../../lib/desk'
 import { baseName, downloadBlob, extOf, formatBytes } from '../../lib/files'
+import { still } from '../../lib/paper'
+import { attachmentText, joinPages, newId, openPages, PDF_EXT, type Page } from '../../lib/pdf'
+import '../../desk.css'
 
-const A4 = { w: 595.28, h: 841.89 }
+const ACCEPT = '.pdf,image/*'
+// 예시 묶음 한 파일을 쪽수대로 나눠 다섯 파일처럼 놓는다
+const SAMPLE: [string, number][] = [['현장체험학습 실시 계획', 1], ['학부모 안내문 및 동의서', 2], ['학년 협의회 협의록', 1], ['안전교육 출석부', 1], ['모둠 이름표', 2]]
 
-// 브라우저가 EXIF 방향대로 돌려 그린 그림을 다시 굽는다 (폰 사진이 옆으로 눕지 않게)
-async function redraw(file: File, type: 'image/png' | 'image/jpeg'): Promise<Uint8Array> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const c = document.createElement('canvas')
-  c.width = bmp.width; c.height = bmp.height
-  c.getContext('2d')!.drawImage(bmp, 0, 0)
-  bmp.close()
-  const blob = await new Promise<Blob>((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('그림 변환 실패'))), type, .92))
-  return new Uint8Array(await blob.arrayBuffer())
-}
-
-export async function merge(files: File[], fitImagesToA4: boolean): Promise<Uint8Array> {
-  const out = await PDFDocument.create()
+// 파일을 차례로 펼쳐 책상 끝에 놓는다. 못 연 파일은 까닭과 함께 돌려준다
+export async function layOut(files: File[], put: (name: string, pages: Page[]) => void, tell: (s: string) => void) {
+  const bad: string[] = []
   for (const f of files) {
-    const ext = extOf(f.name)
-    if (ext === 'pdf') {
-      const src = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true })
-      const pages = await out.copyPages(src, src.getPageIndices())
-      pages.forEach(p => out.addPage(p))
-      continue
-    }
-    const img = ext === 'jpg' || ext === 'jpeg'
-      ? await out.embedJpg(await redraw(f, 'image/jpeg'))
-      : await out.embedPng(ext === 'png' ? await f.arrayBuffer() : await redraw(f, 'image/png'))
-    if (fitImagesToA4) {
-      const landscape = img.width > img.height
-      const pw = landscape ? A4.h : A4.w, ph = landscape ? A4.w : A4.h
-      const margin = 28
-      const s = Math.min((pw - margin * 2) / img.width, (ph - margin * 2) / img.height, 1.5)
-      const page = out.addPage([pw, ph])
-      page.drawImage(img, { x: (pw - img.width * s) / 2, y: (ph - img.height * s) / 2, width: img.width * s, height: img.height * s })
-    } else {
-      out.addPage([img.width, img.height]).drawImage(img, { x: 0, y: 0, width: img.width, height: img.height })
+    try {
+      if (!PDF_EXT.includes(extOf(f.name))) throw new Error(/hwpx?$/i.test(f.name) ? '한글 파일은 형식 변환에서 먼저 PDF로 바꿔 주세요' : 'PDF와 사진만 넣을 수 있어요')
+      put(baseName(f.name), await openPages(f, (n, all) => tell(`${f.name} 펼치는 중… ${all > 1 ? `${n}/${all}쪽` : ''}`)))
+    } catch (e) {
+      const m = (e as Error).message ?? ''
+      bad.push(`${f.name} (${/password|잠긴/i.test(m) ? '잠긴 PDF라 암호나 제한을 풀어야 해요' : /[가-힣]/.test(m) ? m : '파일이 깨졌거나 열 수 없어요'})`)
     }
   }
-  return out.save()
+  return bad
 }
-
-// 모아찍기: n쪽(2·4·6·8)을 A4 한 장에 격자로 줄여 넣는다. 2·6·8쪽은 가로 A4
-export async function nUp(bytes: Uint8Array, n: number): Promise<Uint8Array> {
-  if (n <= 1) return bytes
-  const src = await PDFDocument.load(bytes)
-  const out = await PDFDocument.create()
-  const pages = await out.embedPages(src.getPages())
-  const turns = src.getPages().map(p => ((p.getRotation().angle % 360) + 360) % 360) // 스캔 PDF는 '돌려 보기' 값으로 세워 둔 쪽이 많다
-  const [cols, rows] = ({ 2: [2, 1], 4: [2, 2], 6: [3, 2], 8: [4, 2] } as Record<number, number[]>)[n]
-  const landscape = n !== 4
-  const pw = landscape ? A4.h : A4.w, ph = landscape ? A4.w : A4.h
-  const m = 14, cw = (pw - m * 2) / cols, ch = (ph - m * 2) / rows
-  for (let i = 0; i < pages.length; i += n) {
-    const sheet = out.addPage([pw, ph])
-    pages.slice(i, i + n).forEach((p, k) => {
-      const turn = turns[i + k], side = turn % 180 !== 0
-      const w0 = side ? p.height : p.width, h0 = side ? p.width : p.height // 세운 뒤의 크기
-      const s = Math.min((cw - 8) / w0, (ch - 8) / h0)
-      const x = m + (k % cols) * cw + (cw - w0 * s) / 2
-      const y = ph - m - (Math.floor(k / cols) + 1) * ch + (ch - h0 * s) / 2
-      // 왼쪽 아래 점을 축으로 돌므로, 돌린 뒤 칸 안에 오도록 축을 옮긴다
-      sheet.drawPage(p, { x: x + (turn === 180 || turn === 270 ? w0 * s : 0), y: y + (turn === 90 || turn === 180 ? h0 * s : 0), width: p.width * s, height: p.height * s, rotate: degrees(-turn) })
-    })
-  }
-  return out.save()
-}
-
-// 공문 붙임 표기: 하나면 "붙임  ○○ 1부.  끝.", 여럿이면 번호를 붙이고 둘째 줄부터 들여쓴다
-export function attachmentText(names: string[]): string {
-  if (!names.length) return ''
-  if (names.length === 1) return `붙임  ${names[0]} 1부.  끝.`
-  return names.map((n, i) => `${i === 0 ? '붙임  ' : '      '}${i + 1}. ${n} 1부.${i === names.length - 1 ? '  끝.' : ''}`).join('\n')
-}
-
-const ATTACH_EXAMPLE = ['예)', '붙임  1. 운영 계획서 1부.', '      2. 참가자 명단 1부.  끝.'].join(String.fromCharCode(10))
 
 export function PdfMerge() {
-  const [files, setFiles] = useState<File[]>([])
-  const [names, setNames] = useState<string[]>([])
-  const [outName, setOutName] = useState('붙임_합본')
-  const [fit, setFit] = useState(true)
-  const [perSheet, setPerSheet] = useState(1)
+  const [desk, setDesk] = useState<Desk<Page>>({ files: [], pages: [] })
+  const [up, setUp] = useState(1)
+  const [fit, setFit] = useState(true) // 사진을 A4에 맞춘다
+  const [out, setOut] = useState('붙임_합본')
+  const [keep, setKeep] = useState<string[]>([])
+  const [say, setSay] = useState<Say>('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [copied, setCopied] = useState(false)
+  const files = used(desk), n = desk.pages.length
 
-  const add = (fs: File[]) => {
-    const ok = fs.filter(f => ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(extOf(f.name)))
-    setFiles(p => [...p, ...ok])
-    setNames(p => [...p, ...ok.map(f => baseName(f.name))])
-    setError(ok.length < fs.length ? 'PDF와 사진 파일만 넣을 수 있어요. 한글 파일은 먼저 PDF로 저장해 주세요.' : '')
+  const add = async (fs: File[]) => {
+    if (busy) return
+    setBusy(true)
+    let ok = 0
+    const bad = await layOut(fs, (name, pages) => {
+      ok++
+      setDesk(d => ({ files: [...d.files, { id: pages[0].fid, name }], pages: [...d.pages, ...pages.map(p => (fit || !p.photo ? p : swap(p)))] }))
+    }, setSay)
+    setBusy(false)
+    setSay([ok && `파일 ${ok}개를 펼쳤어요.`, bad.length && `못 넣은 파일: ${bad.join(', ')}`].filter(Boolean).join(' '))
   }
-  const move = (i: number, d: number) => {
-    const j = i + d
-    if (j < 0 || j >= files.length) return
-    const swap = <T,>(a: T[]) => { const b = [...a]; [b[i], b[j]] = [b[j], b[i]]; return b }
-    setFiles(swap); setNames(swap)
-  }
-  const remove = (i: number) => { setFiles(f => f.filter((_, k) => k !== i)); setNames(n => n.filter((_, k) => k !== i)) }
-
-  const run = async () => {
-    setBusy(true); setError('')
+  useDrop(add)
+  const sample = async () => {
+    setBusy(true); setSay('예시를 펼치는 중…')
     try {
-      const bytes = await nUp(await merge(files, fit), perSheet)
-      downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), `${outName || '합본'}.pdf`)
-    } catch (e) {
-      setError(`합치지 못했어요: ${(e as Error).message}. 암호가 걸린 PDF라면 암호를 풀고 다시 넣어 주세요.`)
-    }
+      const res = await fetch('/samples/pdf-merge.pdf')
+      if (!res.ok) throw new Error()
+      const all = await openPages(new File([await res.blob()], '예시.pdf')), fs = SAMPLE.map(([name]) => ({ id: newId(), name }))
+      const owner = SAMPLE.flatMap(([, count], i) => Array<number>(count).fill(fs[i].id))
+      setDesk({ files: fs, pages: all.map((p, i) => ({ ...p, fid: owner[i] })) }); setSay('')
+    } catch { setSay('예시를 받지 못했어요. 인터넷을 확인해 주세요.') }
     setBusy(false)
   }
 
-  const text = attachmentText(names)
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* 복사 권한이 없으면 글상자에서 직접 복사 */ }
+  // 사진 쪽의 'A4에 맞춘 것'과 '원래 크기'를 맞바꾼다
+  const swap = (p: Page): Page => (p.photo ? { ...p, ...p.photo, photo: { src: p.src, w: p.w, h: p.h, img: p.img } } : p)
+  const toggleFit = () => { setFit(f => !f); setDesk(d => ({ ...d, pages: d.pages.map(swap) })) }
+
+  const pens: (Pen & { page: number })[] = desk.pages.flatMap((p, i) => {
+    const go = () => { const el = document.querySelector<HTMLElement>(`.pg[data-id="${p.id}"]`); el?.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); el?.focus({ preventScroll: true }) }
+    const note = (kind: string, text: string, label: string, run: () => void) => (keep.includes(kind + p.id) ? [] : [{ page: p.id, key: kind + p.id, text, go, fix: { label, run }, keep: { run: () => setKeep(k => [...k, kind + p.id]) } }])
+    if (p.blank) return note('b', `${i + 1}쪽이 비어 있어요`, '빼기', () => { const was = desk; setDesk(dropPage(desk, p.id)); setSay({ text: `${i + 1}쪽을 뺐어요.`, undo: () => setDesk(was) }) })
+    if (!p.photo && ratio(p) > 1) return note('s', `${i + 1}쪽이 옆으로 놓였어요`, '세우기', () => setDesk(edit(desk, p.id, { rot: (p.rot + 90) % 360 })))
+    return []
+  })
+  const marks = new Map(pens.map((p, i) => [p.page, i + 1]))
+
+  const save = async () => {
+    setBusy(true); setSay('합치는 중…')
+    try {
+      const bytes = await joinPages(desk.pages, up), name = `${safe(out.trim()) || '합본'}.pdf`
+      downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), name)
+      setSay(`${name} 파일로 저장했어요 (${formatBytes(bytes.length)}).`)
+    } catch (e) { setSay(`합치지 못했어요: ${(e as Error).message}`) }
+    setBusy(false)
   }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(attachmentText(files.map(f => f.name))); setSay('붙임 문구를 복사했어요. 기안 창에 Ctrl+V로 붙여넣으세요.') } catch { setSay('복사하지 못했어요. 글을 직접 골라 복사해 주세요.') }
+  }
+  const clear = () => { const was = desk; setDesk({ files: [], pages: [] }); setSay({ text: '책상을 비웠어요.', undo: () => setDesk(was) }) }
 
+  if (!n) return (
+    <div className="bench solo wide">
+      <section className="deskb">
+        <div className="empty"><strong>여기에 파일을<br />놓으세요</strong><p>PDF와 사진을 넣으면 쪽마다 펼쳐 놓아요.</p>
+          <div><PickFiles accept={ACCEPT} onFiles={add}>파일 고르기</PickFiles><button onClick={sample} disabled={busy}>예시로 보기</button></div></div>
+      </section>
+      <aside className="bx-rail"><SayLine say={say} setSay={setSay} /></aside>
+    </div>
+  )
   return (
-    <div className="grid-2 even">
-      <section className="panel">
-        <div className="panel-head"><h2>합칠 파일</h2><span className="meta num">{files.length}개</span></div>
-        <DropZone accept=".pdf,image/*" label="PDF · 사진 파일" hint="넣은 순서대로 합쳐져요. 순서는 아래 목록에서 바꿀 수 있어요." onFiles={add} />
-        {error && <p className="note warn">{error}</p>}
-        {files.length > 0 && (
-          <div className="scroll-x">
-            <table className="list">
-              <thead><tr><th>파일</th><th className="num">크기</th><th></th></tr></thead>
-              <tbody>
-                {files.map((f, i) => (
-                  <tr key={i}>
-                    <td><span className="num">{i + 1}.</span> {f.name}</td>
-                    <td className="num">{formatBytes(f.size)}</td>
-                    <td className="num" style={{ whiteSpace: 'nowrap' }}>
-                      <button className="btn text small" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`${f.name} 위로`}>↑</button>
-                      <button className="btn text small" onClick={() => move(i, 1)} disabled={i === files.length - 1} aria-label={`${f.name} 아래로`}>↓</button>
-                      <button className="btn text small" onClick={() => remove(i)}>빼기</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="row">
-          <label className="field grow">저장할 파일 이름
-            <input value={outName} onChange={e => setOutName(e.target.value)} />
-          </label>
+    <div className="bench solo wide">
+      <section className="deskb">
+        <div className="db-bar">
+          <span className="db-count">{up > 1 ? `${n}쪽을 종이 ${Math.ceil(n / up)}장에` : `파일 ${files.length}개, 모두 ${n}쪽`}</span>
+          <fieldset className="nup"><legend>한 장에</legend>
+            {Object.entries(GRID).map(([k, [c]]) => (
+              <button key={k} aria-pressed={up === +k} aria-label={`한 장에 ${k}쪽`} className={k === '1' || k === '4' ? '' : 'l'} onClick={() => setUp(+k)}>
+                <i style={{ gridTemplateColumns: `repeat(${c}, 1fr)` }}>{Array.from({ length: +k }, (_, i) => <b key={i} />)}</i>{k}쪽
+              </button>
+            ))}
+          </fieldset>
         </div>
-        <label className="field">모아찍기 (한 장에 여러 쪽)
-          <select value={perSheet} onChange={e => setPerSheet(Number(e.target.value))}>
-            <option value={1}>안 함 (한 장에 1쪽)</option>
-            {[2, 4, 6, 8].map(n => <option key={n} value={n}>한 장에 {n}쪽</option>)}
-          </select>
-        </label>
-        <label className="check"><input type="checkbox" checked={fit} onChange={e => setFit(e.target.checked)} /> 사진은 A4 한 장에 맞추기</label>
-        <div className="row">
-          <button className="btn primary" disabled={!files.length || busy} onClick={run}>{busy ? '합치는 중…' : 'PDF 하나로 합치기'}</button>
-        </div>
+        <PageDesk desk={desk} setDesk={setDesk} setSay={setSay} up={up} marks={marks}
+          add={<PickFiles className="add" accept={ACCEPT} onFiles={add}>+ 파일 더하기<small>끌어다 놓아도 돼요</small></PickFiles>} />
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>공문 붙임 문구</h2>
-          <button className="btn small" disabled={!text} onClick={copy}>{copied ? '복사됨' : '복사'}</button>
-        </div>
-        <textarea className="attach" readOnly rows={Math.max(3, names.length + 1)} value={text} placeholder={ATTACH_EXAMPLE} aria-label="공문 붙임 문구" />
-        {files.length > 0 && (
-          <div className="stack">
-            <div className="hint">붙임 이름 고치기</div>
-            {names.map((n, i) => (
-              <label key={i} className="name-row"><span className="num">{i + 1}.</span>
-                <input className="cell-input" aria-label={`${i + 1}번 붙임 이름`} value={n} onChange={e => setNames(ns => ns.map((x, k) => (k === i ? e.target.value : x)))} />
-              </label>
+      <aside className="bx-rail">
+        <PenNote list={pens} clear="빈 쪽도, 옆으로 놓인 쪽도 없어요." lead="합치기 전에 살펴보세요." />
+        <div className="memo">
+          <div className="memo-h"><h2>공문 붙임</h2><button className="bx-chip" onClick={copy}>복사</button></div>
+          <ol>
+            {files.map((f, i) => (
+              <li key={f.id}><b>{i ? '' : '붙임'}</b><i>{files.length > 1 && `${i + 1}.`}</i>
+                <span><Edit className="bx-e" value={f.name} ask="이름" label={`붙임 ${i + 1} 이름`} onChange={v => setDesk(d => rename(d, f.id, v))} /> 1부.{i === files.length - 1 && <>&nbsp; 끝.</>}</span></li>
             ))}
-          </div>
-        )}
-        <p className="note">붙임 뒤 두 칸 띄우기, 둘째 줄 들여쓰기, 마지막의 "끝." 표시를 공문서 작성 규칙에 맞춰 넣었어요.</p>
-      </section>
+          </ol>
+        </div>
+        {desk.pages.some(p => p.photo) && <label className="fit"><input type="checkbox" checked={fit} onChange={toggleFit} />사진을 A4 한 장에 맞추기</label>}
+        <label className="fname"><input aria-label="저장할 파일 이름" value={out} onChange={e => setOut(e.target.value)} />.pdf</label>
+        <div className="bx-out"><button className="main" onClick={save} disabled={busy}>PDF 하나로 합치기</button><button onClick={clear}>모두 비우기</button></div>
+        <SayLine say={say} setSay={setSay} />
+      </aside>
+
+      <div className="bx-dock">
+        <button {...penToDock(pens.length)} onClick={seeNote} />
+        <button className="main" onClick={save} disabled={busy}>PDF로 합치기</button>
+      </div>
     </div>
   )
 }

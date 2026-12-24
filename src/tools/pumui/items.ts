@@ -1,6 +1,16 @@
+import type { Col } from '../../components/Ledger'
 import { moneyToHangul } from '../gongmunCheck/rules'
 
 export interface Item { name: string; spec: string; unit: string; qty: number; price: number }
+
+// 품목 장부의 열 (품의, 검수조서)
+export const ITEM_COLS: Col<Item>[] = [
+  { k: 'name', name: '품명', cls: 'f-name', w: 190 },
+  { k: 'spec', name: '규격', cls: 'f-spec', ask: '규격' },
+  { k: 'unit', name: '단위', cls: 'f-unit c', w: 68 },
+  { k: 'qty', name: '수량', cls: 'f-qty r', w: 76, num: true },
+  { k: 'price', name: '단가(원)', cls: 'f-price r', w: 112, num: true },
+]
 
 export const amountOf = (i: Item) => Math.round(i.qty * i.price)
 export const won = (n: number) => n.toLocaleString('ko-KR')
@@ -121,7 +131,7 @@ export const SAMPLE_ITEMS: Item[] = [
 // 그 칸 수만큼 줄을 묶어 한 행으로 되돌린 뒤 parseItems에 넘긴다. 한 줄에 한 품목인 글이면 그대로 읽는다.
 export function itemsFromQuote(text: string): { items: Item[]; skipped: number } {
   const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim()) // 빈 줄은 빈 칸일 수 있어 남긴다
-  const isHead = (l: string) => Object.values(HEAD).some(r => r.test(l)) || /^(금액|합계금액|공급가액|비고|번호|순번|No\.?)$/i.test(l)
+  const isHead = (l: string) => Object.values(HEAD).some(r => r.test(l)) || /^(금액|합계금액|공급가액|비고|번호|순번|No\.?)(\s*\(.*\))?$/i.test(l)
   let best = parseItems(lines.filter(Boolean).join('\n'))
   for (let i = 0; i < lines.length; i++) {
     if (!HEAD.name.test(lines[i])) continue

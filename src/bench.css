@@ -77,8 +77,8 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
 .bx-note li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px 10px; padding: 12px 0; border-top: 1px solid var(--rule) }
 .bx-note i { width: 20px; height: 20px; border-radius: 50%; background: #c4141b; color: #fff; font: 700 12px/20px var(--font); text-align: center }
 .bx-note button { border: 0; border-radius: 4px; text-align: left; justify-self: start }
-.bx-note .go { background: none; padding: 0; font: 600 14.5px/20px var(--font); color: inherit } .bx-note .go:hover { text-decoration: underline; text-underline-offset: 4px }
-.bx-note .fix, .bx-note .keep { grid-column: 2; height: 32px; padding: 0 12px; font: 600 13px/32px var(--font); background: #111; color: #fff } .bx-note .fix:hover { background: #c4141b }
+.bx-note .go { background: none; padding: 0; font: 600 14.5px/20px var(--font); color: inherit } button.go:hover { text-decoration: underline; text-underline-offset: 4px }
+.bx-note .acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px } .bx-note .fix, .bx-note .keep { height: 32px; padding: 0 12px; font: 600 13px/32px var(--font); background: #111; color: #fff } .bx-note .fix:hover { background: #c4141b }
 .bx-note .keep { background: var(--active); color: #111 } .bx-note .keep:hover { background: #111; color: #fff }
 .bx-out { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px }
 .bx-out button { height: 44px; border: 0; border-radius: 4px; background: var(--paper); color: #111; font: 600 14.5px/20px var(--font) } .bx-out button:hover { background: #fff; box-shadow: 0 0 0 2px #111 }

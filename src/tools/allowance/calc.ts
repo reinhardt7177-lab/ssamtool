@@ -1,4 +1,5 @@
 // 강사 수당·협의회비 한 줄 계산과 원천징수
+import { pen, type Mark } from '../../lib/pen'
 export type Tax = 'none' | 'other' | 'biz'
 export interface Row { kind: string; who: string; qty: number; unit: string; price: number; tax: Tax }
 
@@ -28,4 +29,19 @@ export function calcAll(rows: Row[]) {
     left.set(k, { income: rest.income - income, local: rest.local - local })
     return { amount: amounts[i], income, local, pay: amounts[i] - income - local }
   })
+}
+
+// 빨간펜: 빈칸만 본다
+export function check(rows: Row[], title: string): Mark[] {
+  const { out, add } = pen()
+  if (!title.trim()) add('title', '건명을 써 주세요')
+  if (!rows.length) add('rows.0.kind', '지급할 내역을 써 주세요')
+  rows.forEach((r, i) => {
+    const name = r.kind.trim() || `${i + 1}번 줄`
+    if (!r.kind.trim()) add(`rows.${i}.kind`, `${i + 1}번 줄의 구분이 비었어요`)
+    if (!r.who.trim()) add(`rows.${i}.who`, `${name}: 대상을 써 주세요`)
+    if (!r.qty) add(`rows.${i}.qty`, `${name}: 수량을 써 주세요`)
+    if (!r.price) add(`rows.${i}.price`, `${name}: 단가를 써 주세요`)
+  })
+  return out
 }

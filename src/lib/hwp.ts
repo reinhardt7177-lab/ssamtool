@@ -46,6 +46,17 @@ async function toPdf(doc: { pageCount(): number; getPageInfo(p: number): string;
   return out.save()
 }
 
+// 첫 쪽 그림과 쪽수 (형식 변환에서 파일을 알아보게)
+export async function hwpCover(file: File): Promise<{ img: string; pages: number; ratio: number }> {
+  const doc = await open(file)
+  try {
+    const { width, height } = JSON.parse(doc.getPageInfo(0)) as { width: number; height: number }, canvas = document.createElement('canvas')
+    doc.renderPageToCanvas(0, canvas, 420 / Math.min(width, height))
+    const blob = await new Promise<Blob>((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('쪽 그림 만들기 실패')))))
+    return { img: URL.createObjectURL(blob), pages: doc.pageCount(), ratio: width / height }
+  } finally { doc.free() }
+}
+
 const TYPES: Record<HwpTarget, string> = { hwpx: 'application/hwp+zip', hwp: 'application/x-hwp', pdf: 'application/pdf' }
 
 export async function convertHwp(file: File, to: HwpTarget): Promise<Blob> {

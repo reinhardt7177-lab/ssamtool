@@ -37,8 +37,13 @@ const SCREENS: Record<string, ComponentType> = {
   'safety-hours': lazyTool(() => import('./tools/safetyHours/SafetyHours').then(m => m.SafetyHours)),
 }
 
-// 종이가 곧 작업대인 도구: 바인더 종이로 감싸지 않고 파일철 위에 바로 펼친다 (bench.css)
-const BENCH = new Set(['newsletter', 'gongmun-draft', 'minutes', 'report'])
+// 바인더 종이로 감싸지 않고 파일철 위에 바로 펼치는 도구와 한 줄 안내 (bench.css, desk.css, ledger.css)
+const ON_PAPER = '종이의 글자를 눌러 바로 고치세요', ON_TABLE = '표에 바로 쓰고, 엑셀 표는 붙여넣으세요'
+const BENCH: Record<string, string> = {
+  'newsletter': ON_PAPER, 'gongmun-draft': ON_PAPER, 'minutes': ON_PAPER, 'report': ON_PAPER,
+  'pdf-merge': '쪽을 끌거나 눌러서 차례를 바꾸세요', 'doc-shrink': '파일을 놓으면 속에 든 사진이 보여요', 'convert': '파일을 놓고 바꿀 형식을 고르세요',
+  'pumui': ON_TABLE, 'allowance': ON_TABLE, 'inspection': ON_TABLE,
+}
 
 const JobScreen = lazy(() => import('./job/JobScreen').then(m => ({ default: m.JobScreen })))
 
@@ -81,7 +86,7 @@ function useLenis() {
   useEffect(() => {
     if (reduce()) return
     // 표·미리보기·글상자처럼 안에서 따로 스크롤되는 곳은 Lenis가 건드리지 않는다
-    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .sh-list, .cw-notice, .pm-body, .sign-pad, .minis') })
+    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .sh-list, .cw-notice, .pm-body, .sign-pad, .minis, .tape ol') })
     let id = 0
     const raf = (t: number) => { lenis.raf(t); id = requestAnimationFrame(raf) }
     id = requestAnimationFrame(raf)
@@ -119,7 +124,7 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
   const tool = area.tools.find(t => t.id === toolId)!
   const root = useRef<HTMLDivElement>(null)
   const Screen = SCREENS[toolId]
-  const bench = BENCH.has(toolId)
+  const bench = BENCH[toolId]
   const hasDraft = useHasDraft(toolId)
   const [round, setRound] = useState(0) // 처음 상태로 되돌리면 도구를 새로 그린다
   const reset = () => {
@@ -166,7 +171,7 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
         {area.tools.map(t => t.status === 'ready'
           ? <a key={t.id} href={`#/${t.id}`} aria-current={t.id === tool.id ? 'page' : undefined} style={vars({ '--c': area.color === '#000000' ? '#fdfaf7' : area.color })}>{t.name}</a>
           : <span key={t.id} aria-disabled="true">{t.name} · 만드는 중</span>)}
-        {bench && <p className="how">종이의 글자를 눌러 바로 고치세요{hasDraft && <button onClick={reset}>처음 상태로</button>}</p>}
+        {bench && <p className="how">{bench}{hasDraft && <button onClick={reset}>처음 상태로</button>}</p>}
       </div>
 
       <div className="case-folder" style={vars({ '--c': area.color, '--ci': area.ink })}>

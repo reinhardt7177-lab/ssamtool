@@ -315,7 +315,6 @@ a.doc:hover .go { text-decoration: underline; text-underline-offset: 4px }
 
 .empty-line { border: 1px dashed var(--control); border-radius: var(--radius-card); padding: 12px 14px }
 textarea.attach { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px 14px; background: var(--raised); font-family: var(--serif); font-size: 15px; line-height: 24px; white-space: pre; resize: vertical; color: var(--text) }
-.name-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 6px; color: var(--muted) }
 .grid-2.even { align-items: stretch }
 textarea.attach::placeholder { color: var(--faint) }
 
@@ -331,21 +330,6 @@ textarea.attach::placeholder { color: var(--faint) }
 .diff del { color: var(--muted); text-decoration-color: var(--negative); white-space: pre }
 .diff ins { text-decoration: none; background: var(--data-soft); color: var(--text); padding: 0 4px; border-radius: 3px; white-space: pre }
 .diff .btn { margin-left: auto; font-family: var(--font) }
-
-/* 품의 준비 */
-.pm-table td { padding-top: 6px; padding-bottom: 6px }
-.pm-table input { width: 100%; min-width: 90px; height: 32px; border: 1px solid transparent; border-radius: var(--radius-control); padding: 0 8px; background: var(--raised) }
-.pm-table input:hover { border-color: var(--control) }
-.pm-table input:focus { border-color: var(--text); background: var(--surface); outline: none }
-.pm-table input.w-unit { min-width: 52px; width: 64px }
-.pm-table input.w-num { min-width: 70px; width: 100px; text-align: right; font-variant-numeric: tabular-nums }
-.pm-table input.w-qty { min-width: 56px; width: 64px }
-.pm-table td:first-child input { min-width: 140px }
-.pm-table td.num { white-space: nowrap }
-.pm-table select { height: 32px; border: 1px solid transparent; border-radius: var(--radius-control); padding: 0 4px; background: var(--raised) }
-.pm-table.tight input, .pm-table.tight td:first-child input { min-width: 72px }
-.pm-table.tight select { width: 104px }
-.pm-table.tight th, .pm-table.tight td { padding-left: 4px; padding-right: 4px }
 .pm-paste summary { cursor: pointer; font-weight: 500; padding: 4px 0 }
 .pm-paste textarea { width: 100%; border: 1px solid var(--control); border-radius: var(--radius-control); padding: 8px 10px; font-size: 13px; resize: vertical; margin-top: 8px }
 .budget { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--rule) }
@@ -358,17 +342,7 @@ textarea.attach::placeholder { color: var(--faint) }
 
 /* 표가 놓인 칸이 좁으면(폰, 미리보기 옆) 품목 한 줄을 카드 한 장으로 쌓는다. 옆으로 밀지 않아도 수량·단가·금액이 다 보인다 */
 @media (max-width: 600px) { .row > .btn:not(.small, .text) { flex: 1 1 auto } }
-.scroll-x:has(> .pm-table) { container-type: inline-size }
 @container (max-width: 700px) {
-  .pm-table, .pm-table tbody, .pm-table tfoot { display: block } .pm-table thead { display: none }
-  .pm-table tbody tr { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 0; border-top: 1px solid var(--rule) }
-  .pm-table tbody td, .pm-table.tight tbody td { display: grid; gap: 4px; align-content: start; border: 0; padding: 0; text-align: left; line-height: 20px }
-  .pm-table tbody td[data-l]::before { content: attr(data-l); font-size: 12px; font-weight: 400; color: var(--muted) }
-  .pm-table tbody td:first-child { grid-column: 1 / -1; padding-right: 56px } .pm-table tbody td.wide { grid-column: span 2 } .pm-table td[data-l="세금"] { grid-column: 1 / -1 }
-  .pm-table tbody td:last-child { position: absolute; right: 0; top: 34px }
-  .pm-table td[data-l="금액"] { line-height: 36px; font-weight: 600; text-align: right } .pm-table td[data-l="금액"]::before { line-height: 20px }
-  .pm-table tbody td :is(input, select, .w-num, .w-unit, .w-qty), .pm-table.tight tbody td:first-child input { width: 100%; min-width: 0; height: 38px; font-size: 16px }
-  .pm-table tfoot tr { display: flex; justify-content: space-between; border-top: 1px solid var(--text); padding: 12px 0 0 } .pm-table tfoot td { border: 0; padding: 0; font-size: 16px } .pm-table tfoot td:last-child { display: none }
 }
 
 @media (max-width: 860px) { .gm-text { white-space: pre-wrap } }
