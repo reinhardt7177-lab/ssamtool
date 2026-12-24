@@ -16,8 +16,8 @@ export interface Reply {
   enabled: boolean
   title: string
   question: string
-  options: string      // 쉼표로 구분
-  fields: string       // 쉼표로 구분: 보호자가 적을 칸
+  options: string[]
+  fields: string[]     // 보호자가 적을 칸
   due: string          // 회신 기한 (예: 2026. 11. 14.(금))
 }
 export interface Letter {
@@ -25,6 +25,7 @@ export interface Letter {
   body: string
   rows: Row[]
   closing: string
+  greet?: string       // 계절 인사를 고쳐 썼을 때만
   reply: Reply
 }
 
@@ -43,7 +44,7 @@ export const SEASON_GREETING: Record<number, string> = {
   12: '한 해를 마무리하는 12월, 한 해 동안 보내 주신 관심과 사랑에 감사드립니다.',
 }
 
-const NO_REPLY: Reply = { enabled: false, title: '', question: '', options: '', fields: '', due: '' }
+const NO_REPLY: Reply = { enabled: false, title: '', question: '', options: [], fields: [], due: '' }
 
 export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
   {
@@ -76,7 +77,7 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
         { label: '비용', value: '없음' },
       ],
       closing: '아이들이 즐겁게 참여할 수 있도록 관심을 부탁드립니다.',
-      reply: { enabled: true, title: '방과후 독서 교실 참가 회신서', question: '방과후 독서 교실에', options: '참가합니다, 참가하지 않습니다', fields: '', due: day(1, 3) },
+      reply: { enabled: true, title: '방과후 독서 교실 참가 회신서', question: '방과후 독서 교실에', options: ['참가합니다', '참가하지 않습니다'], fields: [], due: day(1, 3) },
     },
   },
   {
@@ -94,7 +95,7 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
         { label: '비용', value: '없음 (교육청 지원)' },
       ],
       closing: '아이들에게 뜻깊은 하루가 되도록 정성껏 준비하겠습니다.',
-      reply: { enabled: true, title: '현장체험학습 참가 동의서', question: '현장체험학습 참가에', options: '동의합니다, 동의하지 않습니다', fields: '건강상 유의할 점(알레르기, 멀미 등), 비상 연락처', due: day(2, 5) },
+      reply: { enabled: true, title: '현장체험학습 참가 동의서', question: '현장체험학습 참가에', options: ['동의합니다', '동의하지 않습니다'], fields: ['건강상 유의할 점(알레르기, 멀미 등)', '비상 연락처'], due: day(2, 5) },
     },
   },
   {
@@ -109,7 +110,7 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
         { label: '방법', value: '대면 상담 또는 전화 상담' },
       ],
       closing: '편안한 마음으로 신청해 주시기 바랍니다.',
-      reply: { enabled: true, title: '학부모 상담 신청서', question: '상담 방법', options: '대면 상담, 전화 상담', fields: '희망 날짜, 희망 시간, 상담하고 싶은 내용', due: day(2, 3) },
+      reply: { enabled: true, title: '학부모 상담 신청서', question: '상담 방법', options: ['대면 상담', '전화 상담'], fields: ['희망 날짜', '희망 시간', '상담하고 싶은 내용'], due: day(2, 3) },
     },
   },
   {
@@ -118,3 +119,23 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
     letter: { title: '', body: '', rows: [{ label: '일시', value: '' }], closing: '', reply: NO_REPLY },
   },
 ]
+
+// 쉼표로 나누되 괄호 안의 쉼표는 나누지 않는다: "유의할 점(알레르기, 멀미 등), 비상 연락처"
+function split(s: string) {
+  const out: string[] = []
+  let cur = '', depth = 0
+  for (const ch of s) {
+    if (ch === '(') depth++
+    if (ch === ')') depth = Math.max(0, depth - 1)
+    if (ch === ',' && depth === 0) { out.push(cur); cur = '' } else cur += ch
+  }
+  out.push(cur)
+  return out.map(x => x.trim()).filter(Boolean)
+}
+
+// 2026년 12월까지는 고를 것·적을 칸을 쉼표로 이은 글자로 저장했다. 그때 쓴 글도 이어 쓰게 바꿔 읽는다
+type Old = Omit<Letter, 'reply'> & { reply: Omit<Reply, 'options' | 'fields'> & { options: string | string[]; fields: string | string[] } }
+export function upgrade(l: Old): Letter {
+  const list = (v: string | string[]) => (typeof v === 'string' ? split(v) : v)
+  return { ...l, reply: { ...l.reply, options: list(l.reply.options), fields: list(l.reply.fields) } }
+}

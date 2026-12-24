@@ -26,7 +26,7 @@ export function Edit({ value, onChange, ask, label, className = '', multi, style
       onKeyDown={e => {
         if (multi || e.key !== 'Enter' || e.nativeEvent.isComposing) return // 한글 조합 중 Enter는 글자 확정이다
         e.preventDefault()
-        const all = [...(e.currentTarget.closest('.doc-sheet')?.querySelectorAll<HTMLElement>('[contenteditable], button.f') ?? [])]
+        const all = [...(e.currentTarget.closest('.doc-sheet, .bx-sheet')?.querySelectorAll<HTMLElement>('[contenteditable], button.f') ?? [])]
         const next = all[all.indexOf(e.currentTarget) + 1]
         if (next) next.focus(); else e.currentTarget.blur()
       }}

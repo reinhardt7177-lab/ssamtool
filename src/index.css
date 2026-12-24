@@ -310,6 +310,7 @@ a.doc:hover .go { text-decoration: underline; text-underline-offset: 4px }
   .case-title, .case-meta, .side-tags, .paper__clip, .paperclip, .next-band, .cover, .paper-lede { display: none !important }
   .desk, .case, .case-folder, .case-folder__inner, .paper, .paper__body { background: none; padding: 0; margin: 0; display: block; min-height: 0 }
   .paper::after { display: none }
+  .case-folder { transform: none !important } /* 등장하는 도중에 인쇄해도 서류가 밀리지 않게 */
 }
 
 .empty-line { border: 1px dashed var(--control); border-radius: var(--radius-card); padding: 12px 14px }

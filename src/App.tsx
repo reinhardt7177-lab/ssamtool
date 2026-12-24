@@ -37,6 +37,9 @@ const SCREENS: Record<string, ComponentType> = {
   'safety-hours': lazyTool(() => import('./tools/safetyHours/SafetyHours').then(m => m.SafetyHours)),
 }
 
+// 종이가 곧 작업대인 도구: 바인더 종이로 감싸지 않고 파일철 위에 바로 펼친다 (bench.css)
+const BENCH = new Set(['newsletter'])
+
 const JobScreen = lazy(() => import('./job/JobScreen').then(m => ({ default: m.JobScreen })))
 
 const vars = (o: Record<string, string>) => o as React.CSSProperties
@@ -116,6 +119,7 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
   const tool = area.tools.find(t => t.id === toolId)!
   const root = useRef<HTMLDivElement>(null)
   const Screen = SCREENS[toolId]
+  const bench = BENCH.has(toolId)
   const hasDraft = useHasDraft(toolId)
   const [round, setRound] = useState(0) // 처음 상태로 되돌리면 도구를 새로 그린다
   const reset = () => {
@@ -145,14 +149,15 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
     if (reduce()) return
     const tl = gsap.timeline()
     tl.from('.case-folder', { y: '70vh', duration: 1, ease: EASE }, 0)
-      .set('.cover', { display: 'block' }, 0)
-      .fromTo('.cover', { rotateY: 0 }, { rotateY: -180, duration: 1.1, ease: EASE }, .55)
-      .set('.cover', { display: 'none' })
       .from('.case-title .ch', { xPercent: -150, opacity: 0, duration: .8, stagger: .025, ease: 'power4.out' }, .15)
       .from('.case-meta', { y: 16, opacity: 0, duration: .6, ease: 'power3.out' }, .5)
       .from('.side-tags .tag', { y: '110%', duration: .6, stagger: .06, ease: 'power3.out', clearProps: 'transform' }, .85)
+    if (!bench) tl.set('.cover', { display: 'block' }, 0)
+      .fromTo('.cover', { rotateY: 0 }, { rotateY: -180, duration: 1.1, ease: EASE }, .55)
+      .set('.cover', { display: 'none' }, 1.65)
   }, { scope: root })
 
+  const screen = <ErrorBoundary><Suspense fallback={<p className="note">여는 중…</p>}><Screen key={round} /></Suspense></ErrorBoundary>
   return (
     <div className="case" ref={root}>
       <h1 className="case-title no-print"><Split text={tool.name} /></h1>
@@ -161,6 +166,7 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
         {area.tools.map(t => t.status === 'ready'
           ? <a key={t.id} href={`#/${t.id}`} aria-current={t.id === tool.id ? 'page' : undefined} style={vars({ '--c': area.color === '#000000' ? '#fdfaf7' : area.color })}>{t.name}</a>
           : <span key={t.id} aria-disabled="true">{t.name} · 만드는 중</span>)}
+        {bench && <p className="how">종이의 글자를 눌러 바로 고치세요{hasDraft && <button onClick={reset}>처음 상태로</button>}</p>}
       </div>
 
       <div className="case-folder" style={vars({ '--c': area.color, '--ci': area.ink })}>
@@ -171,17 +177,19 @@ function Case({ areaId, toolId }: { areaId: string; toolId: string }) {
             return first ? <Tag key={a.id} href={`#/${first.id}`} bg={a.color} fg={a.ink} current={a.id === area.id}>{a.short}</Tag> : null
           })}
         </nav></div></div>
-        <div className="case-folder__inner" style={{ minHeight: tagsLen ? tagsLen + 24 : undefined }}>
+        <div className={`case-folder__inner${bench ? ' flat' : ''}`} style={{ minHeight: tagsLen ? tagsLen + 24 : undefined }}>
+          {bench ? screen : <>
           <div className="paper">
             <div className="paper__clip no-print" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</div>
             <svg className="paperclip no-print" viewBox="0 0 24 107" aria-hidden="true"><path d="M17 20v62a7 7 0 0 1-14 0V12a9 9 0 0 1 18 0v66a3.5 3.5 0 0 1-7 0V22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
             <div className="paper__body canvas">
               <p className="paper-lede no-print">{tool.summary}</p>
               {hasDraft && <p className="draft-line no-print">쓴 내용은 이 브라우저에 저장돼요<button onClick={reset}>처음 상태로</button></p>}
-              <ErrorBoundary><Suspense fallback={<p className="note">여는 중…</p>}><Screen key={round} /></Suspense></ErrorBoundary>
+              {screen}
             </div>
           </div>
           <div className="cover" aria-hidden="true" />
+          </>}
         </div>
       </div>
 

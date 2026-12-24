@@ -27,6 +27,13 @@ export function useSaved<T>(key: string, initial: T | (() => T)) {
   return [value, setValue] as const
 }
 
+// 저장된 값을 한 번 읽기만 한다 (저장 꼴이 바뀔 때 옛 값을 옮겨 오는 데 쓴다)
+export function peekSaved<T>(key: string): T | null {
+  try { return JSON.parse(localStorage.getItem(PREFIX + key) ?? 'null') as T | null } catch { return null }
+}
+
+export const writeSaved = (key: string, value: unknown) => localStorage.setItem(PREFIX + key, JSON.stringify(value))
+
 const keysOf = (tool: string) => Object.keys(localStorage).filter(k => k.startsWith(`${PREFIX}${tool}/`))
 const has = (tool: string) => { try { return keysOf(tool).length > 0 } catch { return false } }
 
