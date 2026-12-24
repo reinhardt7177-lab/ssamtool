@@ -413,22 +413,3 @@ textarea.attach::placeholder { color: var(--faint) }
   .cw .panel { border: 0; padding: 0 }
   .cw-grid td { border: 1px solid #999 }
 }
-
-/* 안전교육 시수표: 막대 = 목표, 채움 = 실시(데이터 색), 넘친 부분 = 진한 회색 */
-.sh-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px }
-.sh-bars { display: grid; gap: 2px }
-.sh-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 72px; align-items: center; gap: 12px; padding: 6px 8px; margin: 0 -8px; border: 0; background: none; border-radius: var(--radius-control); text-align: left }
-.sh-row:hover { background: var(--raised) }
-.sh-row.on { background: var(--active) }
-
-.sh-row { position: relative }
-.sh-name { grid-column: 1 }
-.sh-track { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--rule); grid-column: 2 }
-.sh-track i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--data) }
-
-.sh-val { grid-column: 3; text-align: right; font-size: 13px }
-.sh-val.short { color: var(--negative) }
-.sh-name { font-size: 14px }
-.sh-list { max-height: 420px; overflow-y: auto }
-.sh-targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px }
-@media (max-width: 860px) { .sh-row { grid-template-columns: 1fr 64px } .sh-name { grid-column: 1 / 3 } .sh-track { grid-column: 1; grid-row: 2 } .sh-val { grid-row: 2 } }

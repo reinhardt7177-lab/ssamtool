@@ -43,6 +43,7 @@ const BENCH: Record<string, string> = {
   'newsletter': ON_PAPER, 'gongmun-draft': ON_PAPER, 'minutes': ON_PAPER, 'report': ON_PAPER,
   'pdf-merge': '쪽을 끌거나 눌러서 차례를 바꾸세요', 'doc-shrink': '파일을 놓으면 속에 든 사진이 보여요', 'convert': '파일을 놓고 바꿀 형식을 고르세요',
   'pumui': ON_TABLE, 'allowance': ON_TABLE, 'inspection': ON_TABLE,
+  'budget': '에듀파인 표를 아무 데나 붙여넣으세요', 'attendance': '표시, 달, 이름을 눌러 골라 보세요', 'safety-hours': '빈칸을 눌러 기록을 채우세요',
 }
 
 const JobScreen = lazy(() => import('./job/JobScreen').then(m => ({ default: m.JobScreen })))
@@ -86,7 +87,7 @@ function useLenis() {
   useEffect(() => {
     if (reduce()) return
     // 표·미리보기·글상자처럼 안에서 따로 스크롤되는 곳은 Lenis가 건드리지 않는다
-    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .sh-list, .cw-notice, .pm-body, .sign-pad, .minis, .tape ol') })
+    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .rd-at-w, .cw-notice, .pm-body, .sign-pad, .minis, .tape ol') })
     let id = 0
     const raf = (t: number) => { lenis.raf(t); id = requestAnimationFrame(raf) }
     id = requestAnimationFrame(raf)

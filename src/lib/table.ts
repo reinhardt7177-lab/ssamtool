@@ -47,3 +47,11 @@ export function fill(template: string, table: Table, row: string[]): string {
     return i < 0 ? '' : row[i] ?? ''
   })
 }
+
+// 나이스·에듀파인 엑셀은 열 이름 위에 제목이나 조회 조건이 붙어 있을 때가 많다. 앞쪽 줄에서 진짜 열 이름 줄을 찾는다
+export function withHead(t: Table, ok: (cells: string[]) => boolean): Table {
+  if (ok(t.headers)) return t
+  const i = t.rows.slice(0, 20).findIndex(ok)
+  return i < 0 ? t : { headers: t.rows[i], rows: t.rows.slice(i + 1) }
+}
+export const toText = (t: Table) => [t.headers, ...t.rows].map(r => r.map(c => c.replace(/\s+/g, ' ')).join('\t')).join('\n')
