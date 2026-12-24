@@ -1,27 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
+import { PickFiles, safe, SayLine, seeNote, useDrop, type Say } from '../../components/Rail'
+import { isTable, readTable, TABLES, usePasteAll } from '../../components/Read'
+import { Edit } from '../../job/Edit'
+import { bd } from '../../lib/bd'
 import { downloadBlob } from '../../lib/files'
-import { loadRoster, parseRoster, saveRoster, type Student } from '../../lib/roster'
+import { loadRoster, saveRoster, type Student } from '../../lib/roster'
+import { readPaste, type Answers } from './replies'
+import '../../ledger.css'
+import '../../read.css'
+import '../../board.css'
 
-interface State {
-  title: string
-  due: string
-  className: string
-  options: string[]
-  roster: Student[]
-  answers: Record<number, number> // 번호 → 고른 선택지 번호. 없으면 미제출
-}
+interface State { title: string; due: string; className: string; options: string[]; roster: Student[]; answers: Answers }
 
 const STORE = 'ssamtool.replies.v1'
 const SAMPLE_NAMES = '김하늘 이도윤 박서연 최지호 정하은 강민준 조서아 윤시우 장예린 임도현 한지안 오유준 서하린 신은우 권나연 황지후 안소율 송건우 류채원 전태윤 홍다인 문시현 양주원 배수아'.split(' ')
 const DEFAULT: State = {
-  title: '현장체험학습 참가 동의서',
-  due: '11. 13.(금)',
-  className: '4학년 2반',
-  options: ['동의', '동의하지 않음'],
+  title: '현장체험학습 참가 동의서', due: '1. 8.(금)', className: '4학년 2반', options: ['동의', '동의하지 않음'],
   roster: SAMPLE_NAMES.map((name, i) => ({ no: i + 1, name })),
-  answers: { 1: 0, 2: 0, 3: 0, 5: 1, 6: 0, 7: 0, 9: 0, 10: 0, 11: 0, 12: 0, 14: 0, 15: 0, 16: 0, 18: 0, 19: 0, 20: 0, 21: 1, 23: 0, 24: 0 },
+  answers: { 1: 0, 2: 0, 3: 0, 5: 1, 6: 0, 7: 0, 9: 0, 10: 0, 11: 0, 12: 0, 14: 0, 15: 0, 16: 0, 18: 0, 19: 0, 20: 0, 21: 1, 23: 0 },
 }
+const MAX = 5 // 선택지 색이 다섯 가지
 
 function load(): { s: State; sample: boolean } {
   try {
@@ -29,170 +28,144 @@ function load(): { s: State; sample: boolean } {
     if (v) return { s: v, sample: false }
   } catch { /* 저장된 것이 없으면 예시로 시작 */ }
   const roster = loadRoster()
-  if (roster.length) return { s: { ...DEFAULT, roster, answers: {} }, sample: false }
-  return { s: DEFAULT, sample: true }
+  return roster.length ? { s: { ...DEFAULT, roster, answers: {} }, sample: false } : { s: DEFAULT, sample: true }
 }
+
+const jong = (w: string) => { const c = w.trim().charCodeAt(w.trim().length - 1) - 0xAC00; return c >= 0 && c < 11172 ? c % 28 : 0 }
+const eul = (w: string) => (jong(w) ? '을' : '를'), ro = (w: string) => (jong(w) && jong(w) !== 8 ? '으로' : '로')
 
 export function ReplyCollect() {
   const init = useMemo(load, [])
   const [s, setS] = useState<State>(init.s)
   const [isSample, setIsSample] = useState(init.sample)
-  const [rosterText, setRosterText] = useState('')
-  const [respText, setRespText] = useState('')
-  const [msg, setMsg] = useState('')
-  const [copied, setCopied] = useState('')
-
+  const [hand, setHand] = useState(0) // 들고 있는 도장. -1은 안 냄
+  const [just, setJust] = useState<number[]>([])
+  const [nums, setNums] = useState('')
+  const [opts, setOpts] = useState<string | null>(null) // 선택지를 고치는 중
+  const [copied, setCopied] = useState<string>()
+  const [say, setSay] = useState<Say>('')
+  const live = useRef(s)
+  useEffect(() => { live.current = s })
+  // 예시 명단인 동안은 저장하지 않는다. 우리 반 명단을 넣어야 진짜 기록이 된다
   useEffect(() => { if (!isSample) try { localStorage.setItem(STORE, JSON.stringify(s)) } catch { /* 저장 못 해도 동작에는 문제 없음 */ } }, [s, isSample])
+  const upd = (patch: Partial<State>) => setS(p => ({ ...p, ...patch }))
 
-  // 예시 명단인 동안은 저장하지 않는다. 우리 반 명단을 넣어야(roster) 진짜 기록이 된다
-  const upd = (patch: Partial<State>) => { setS(p => ({ ...p, ...patch })); if (patch.roster) setIsSample(false) }
-  const [optText, setOptText] = useState(() => init.s.options.join(', '))
-  const applyOptions = () => {
-    const options = optText.split(',').map(x => x.trim()).filter(Boolean)
+  const nameOf = (k: number) => (k < 0 ? '안 냄' : s.options[k])
+  const back = (answers: Answers) => () => upd({ answers })
+  const put = (nos: number[]) => {
+    const a = { ...live.current.answers }, v = hand < 0 ? undefined : hand, hit = nos.filter(n => a[n] !== v)
+    if (!hit.length) return 0
+    hit.forEach(n => { if (v === undefined) delete a[n]; else a[n] = v })
+    live.current = { ...live.current, answers: a } // 문지르는 동안에는 다시 그리기 전에도 이어서 센다
+    upd({ answers: a }); setJust(hit)
+    return hit.length
+  }
+  const told = `"${nameOf(hand)}"${ro(nameOf(hand))}`
+  const one = (st: Student) => { const was = live.current.answers; if (put([st.no])) setSay({ text: `${st.name} 학생을 ${told} 표시했어요.`, undo: back(was) }) }
+
+  // 마우스로는 문질러서, 손가락으로는 눌러서 찍는다 (손가락으로 문지르면 화면이 밀려야 하니까)
+  const rub = (e: React.PointerEvent) => {
+    const at = (t: Element | null) => t?.closest<HTMLElement>('[data-no]')?.dataset.no
+    const first = at(e.target as Element)
+    if (!first || e.button || e.pointerType === 'touch') return
+    e.preventDefault()
+    const was = live.current.answers
+    let n = put([Number(first)])
+    const move = (m: PointerEvent) => { const x = at(document.elementFromPoint(m.clientX, m.clientY)); if (x) n += put([Number(x)]) }
+    const up = () => { removeEventListener('pointermove', move); if (n) setSay({ text: `${n}명을 ${told} 표시했어요.`, undo: back(was) }) }
+    addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true })
+  }
+  const byNumber = () => {
+    const all = [...new Set((nums.match(/\d+/g) ?? []).map(Number))], ok = all.filter(n => s.roster.some(x => x.no === n)), no = all.filter(n => !ok.includes(n)), was = s.answers
+    put(ok); setNums('')
+    setSay(!all.length ? '번호를 띄어 쓰고 Enter를 누르세요.' : { text: `${ok.length ? `${ok.join(', ')}번을 ${told} 표시했어요.` : ''}${no.length ? ` ${no.join(', ')}번은 없는 번호예요.` : ''}`, undo: back(was) })
+  }
+  const count = s.options.length
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      if (/^\d$/.test(e.key) && Number(e.key) <= count) setHand(Number(e.key) - 1)
+    }
+    addEventListener('keydown', on)
+    return () => removeEventListener('keydown', on)
+  }, [count])
+
+  const setOptions = () => {
+    const options = [...new Set((opts ?? '').split(',').map(x => x.trim()).filter(Boolean))].slice(0, MAX)
+    setOpts(null)
     if (!options.length || options.join() === s.options.join()) return
+    const was = s, same = options.length === s.options.length
     // 글자만 고쳤으면 응답을 그대로 두고, 선택지 수가 바뀌면 번호가 어긋나므로 비운다
-    upd({ options, answers: options.length === s.options.length ? s.answers : {} })
+    upd({ options, answers: same ? s.answers : {} }); setHand(0)
+    setSay({ text: same ? '선택지를 고쳤어요.' : '선택지 수가 바뀌어 표시를 모두 비웠어요.', undo: () => upd({ options: was.options, answers: was.answers }) })
   }
 
-  // 누를 때마다 미제출 → 첫째 선택지 → 둘째 … → 미제출
-  const cycle = (no: number) => {
-    const cur = s.answers[no]
-    const next = cur === undefined ? 0 : cur + 1 < s.options.length ? cur + 1 : undefined
-    const answers = { ...s.answers }
-    if (next === undefined) delete answers[no]; else answers[no] = next
-    upd({ answers })
+  const read = (t: string) => {
+    const r = readPaste(t, s.roster, s.options), was = s, wasSample = isSample, wasRoster = loadRoster()
+    if (!r) return setSay('이름을 찾지 못했어요. 한 줄에 한 명씩 번호와 이름, 또는 이름과 응답을 넣어 주세요.')
+    if (r.kind === 'replies') {
+      upd({ answers: { ...s.answers, ...r.got } }); setJust(Object.keys(r.got).map(Number))
+      return setSay({ text: `${Object.keys(r.got).length}명 응답을 넣었어요.${r.lost.length ? ` 맞추지 못한 줄 ${r.lost.length}개: ${r.lost.slice(0, 3).join(' / ')}` : ''}`, undo: back(was.answers) })
+    }
+    upd({ roster: r.list, answers: {} }); setIsSample(false); saveRoster(r.list)
+    setSay({ text: `우리 반 ${r.list.length}명 명단으로 바꿨어요.`, undo: () => { setS(was); setIsSample(wasSample); if (wasSample) localStorage.removeItem(STORE); if (wasRoster.length) saveRoster(wasRoster); else localStorage.removeItem('ssamtool.roster.v1') } })
   }
+  usePasteAll(t => (isTable(t) ? read(t) : false))
+  const files = (fs: File[]) => readTable(fs, read, setSay)
+  useDrop(files)
+  const clip = async () => { try { read(await navigator.clipboard.readText()) } catch { setSay('구글 설문이나 엑셀에서 이름과 응답을 복사한 뒤 Ctrl+V를 누르세요.') } }
 
-  const counts = s.options.map((_, k) => s.roster.filter(st => s.answers[st.no] === k).length)
-  const missing = s.roster.filter(st => s.answers[st.no] === undefined)
-  const submitted = s.roster.length - missing.length
-
-  const applyRoster = () => {
-    const roster = parseRoster(rosterText)
-    if (!roster.length) { setMsg('명단에서 이름을 찾지 못했어요. 번호와 이름이 한 줄에 하나씩 있는지 확인해 주세요.'); return }
-    upd({ roster, answers: {} })
-    saveRoster(roster)
-    setRosterText('')
-    setMsg(`${roster.length}명 명단을 넣었어요. 응답은 모두 미제출로 시작해요.`)
-  }
-
-  const applyResponses = () => {
-    const answers = { ...s.answers }
-    const unmatched: string[] = []
-    let n = 0
-    respText.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
-      const st = s.roster.find(x => line.includes(x.name))
-      // 긴 선택지부터 맞춰 봐야 '동의하지 않음'이 '동의'로 잡히지 않는다
-      let k = s.options.map((o, i) => ({ o, i })).sort((a, b) => b.o.length - a.o.length).find(({ o }) => line.includes(o))?.i
-      // "동의하지 않습니다"처럼 선택지와 글자가 조금 다른 부정 답은 부정 선택지로, 없으면 맞추지 않는다
-      const NEG = /않|아니|불참|미참|안\s?함|반대|거부/
-      if (NEG.test(st ? line.replace(st.name, '') : line) && !(k !== undefined && NEG.test(s.options[k]))) {
-        const neg = s.options.findIndex(o => NEG.test(o))
-        k = neg >= 0 ? neg : undefined
-      }
-      if (st && k !== undefined) { answers[st.no] = k; n++ } else if (!/이름|성명|응답|타임스탬프/.test(line)) unmatched.push(line.slice(0, 20))
-    })
-    upd({ answers })
-    setRespText('')
-    setMsg(`${n}명 응답을 넣었어요.${unmatched.length ? ` 맞추지 못한 줄 ${unmatched.length}개: ${unmatched.slice(0, 3).join(' / ')}${unmatched.length > 3 ? ' …' : ''}` : ''}`)
-  }
-
-  // 받침이 있으면 '을', 없으면 '를'
-  const last = s.title.trim().charCodeAt(s.title.trim().length - 1)
-  const eul = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 ? '을' : '를'
-  const notice = `[${s.className}] ${s.title}${eul} 아직 내지 않은 학생이 ${missing.length}명 있어요. ${s.due}까지 꼭 보내 주세요. 이미 보내 주신 가정은 감사합니다.`
-  const missingList = missing.map(st => `${st.no}. ${st.name}`).join('\n')
-
-  const copy = async (text: string, what: string) => {
-    try { await navigator.clipboard.writeText(text); setCopied(what) } catch { setCopied('') }
-    setTimeout(() => setCopied(''), 1800)
-  }
-
+  const missing = s.roster.filter(x => s.answers[x.no] === undefined), done = s.roster.length - missing.length
+  const counts = s.options.map((_, k) => s.roster.filter(x => s.answers[x.no] === k).length)
+  const notice = `[${s.className}] ${s.title}${eul(s.title)} 아직 내지 않은 학생이 ${missing.length}명 있어요. ${s.due}까지 꼭 보내 주세요. 이미 보내 주신 가정은 감사합니다.`
+  const copy = async () => { try { await navigator.clipboard.writeText(notice); setCopied(notice) } catch { setSay('복사하지 못했어요.') } }
+  const copyList = async () => { try { await navigator.clipboard.writeText(missing.map(x => `${x.no}. ${x.name}`).join('\n')); setSay('안 낸 학생 명단을 복사했어요. 선생님만 보세요.') } catch { setSay('복사하지 못했어요.') } }
+  const copyName = copied === undefined ? '안내 문구 복사' : copied === notice ? '복사했어요' : '바뀌었어요, 다시 복사'
   const saveXlsx = () => {
-    const rows = [['번호', '이름', '회신'], ...s.roster.map(st => [st.no, st.name, s.answers[st.no] === undefined ? '미제출' : s.options[s.answers[st.no]]])]
-    rows.push([], ['합계', '', ''], ...s.options.map((o, k) => ['', o, counts[k]]), ['', '미제출', missing.length])
-    const ws = XLSX.utils.aoa_to_sheet(rows)
+    const rows = [['번호', '이름', '회신'], ...s.roster.map(x => [x.no, x.name, s.answers[x.no] === undefined ? '미제출' : s.options[s.answers[x.no]]]), [], ['합계', '', ''], ...s.options.map((o, k) => ['', o, counts[k]]), ['', '미제출', missing.length]]
+    const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new()
     ws['!cols'] = [{ wch: 6 }, { wch: 12 }, { wch: 16 }]
-    const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, '회신 현황')
-    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
-    downloadBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${s.className} ${s.title} 회신 현황.xlsx`)
+    downloadBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer]), `${safe(`${s.className} ${s.title}`)} 회신 현황.xlsx`)
+    setSay('엑셀로 저장했어요.')
   }
-
-  const pct = (n: number) => (s.roster.length ? (n / s.roster.length) * 100 : 0)
+  const empty = () => { const was = s.answers; upd({ answers: {} }); setSay({ text: '표시를 모두 비웠어요. 새 회신서 이름을 쓰세요.', undo: back(was) }) }
 
   return (
-    <div className="stack rc">
-      <section className="panel">
-        <div className="panel-head">
-          <h2>{s.className} · {s.title}</h2>
-          <span className="meta">{isSample ? '예시 명단이에요. 아래에서 우리 반 명단을 넣으세요.' : `회신 기한 ${s.due}`}</span>
+    <div className={`bench solo rd bd no-print ${bd('reply')}`}>
+      <section className={`book ${bd('rc')}`} data-paper>
+        <div className="rd-top"><div className="bk-title"><Edit className="bx-e" value={s.className} ask="학급" label="학급" onChange={v => upd({ className: v })} /> <Edit className="bx-e" value={s.title} ask="회신서 이름" label="회신서 이름" onChange={v => upd({ title: v })} />
+          <div className="rd-asof">회신 기한 <Edit className="bx-e" value={s.due} ask="기한" label="회신 기한" onChange={v => upd({ due: v })} /></div></div>
+          <button className="cp dash" onClick={clip}>설문 응답 붙여넣기</button><button className="cp" onClick={empty}>새 회신서</button></div>
+        <p className="rd-say" aria-live="polite">{missing.length ? <>{s.roster.length}명 가운데 {done}명이 냈어요. <mark>{missing.length}명</mark> 남았어요.</> : `${s.roster.length}명이 모두 냈어요.`}</p>
+        <div className={bd('rc-hand')}>
+          {s.options.map((o, i) => <button key={i} aria-pressed={hand === i} onClick={() => setHand(i)}><span className={bd(`sw k${i}`)} />{o}<kbd>{i + 1}</kbd></button>)}
+          <button aria-pressed={hand < 0} onClick={() => setHand(-1)}><span className={bd('sw no')} />안 냄<kbd>0</kbd></button>
+          <button className={bd('plain')} onClick={() => setOpts(o => (o === null ? s.options.join(', ') : null))}>선택지 고치기</button>
+          <label>번호로 걷기<input inputMode="numeric" placeholder="4 8 13" autoComplete="off" value={nums} onChange={e => setNums(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') byNumber() }} /></label>
         </div>
-        <div className="rc-summary">
-          <div className="rc-big"><b className="num">{submitted}</b><span className="num">/ {s.roster.length}명 제출</span></div>
-          <div className="rc-counts">
-            {s.options.map((o, k) => <span key={o} className="num"><i className={`sw k${k}`} />{o} {counts[k]}명</span>)}
-            <span className="num"><i className="sw miss" />미제출 {missing.length}명</span>
-          </div>
-        </div>
-        <div className="rc-bar" aria-hidden="true">
-          {s.options.map((o, k) => <i key={o} className={`k${k}`} style={{ width: `${pct(counts[k])}%` }} />)}
-        </div>
-        <p className="note">학생 칸을 누를 때마다 {s.options.join(' → ')} → 미제출 순서로 바뀌어요. 종이 회신서를 걷으면서 바로 누르면 돼요.</p>
-        <div className="rc-grid">
-          {s.roster.map(st => {
-            const a = s.answers[st.no]
-            return (
-              <button key={st.no} className={`rc-st ${a === undefined ? 'miss' : `k${a}`}`} onClick={() => cycle(st.no)} aria-label={`${st.no}번 ${st.name}: ${a === undefined ? '미제출' : s.options[a]}`}>
-                <span className="num">{st.no}</span>
-                <b>{st.name}</b>
-                <small>{a === undefined ? '미제출' : s.options[a]}</small>
-              </button>
-            )
-          })}
-        </div>
+        {opts !== null && <div className={`rd-fm ${bd('opts-fm')}`}><div className="rd-ln"><label className="rd-g">선택지를 쉼표로 나눠 쓰세요 ({MAX}개까지)<input autoFocus value={opts} onChange={e => setOpts(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) setOptions(); if (e.key === 'Escape') setOpts(null) }} /></label><button className="rd-go" onClick={setOptions}>바꾸기</button></div></div>}
+        <div className={bd('rc-g')} onPointerDown={rub}>{s.roster.map(x => {
+          const v = s.answers[x.no], has = v !== undefined
+          return <button key={x.no} data-no={x.no} className={bd(`rs ${has ? `k${v}` : 'no'}${just.includes(x.no) ? ' just' : ''}`)} aria-label={`${x.no}번 ${x.name} ${has ? s.options[v] : '안 냄'}`}
+            onClick={e => { if (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType === 'touch') one(x) }}><em>{x.no}</em>{x.name}<small>{has ? s.options[v] : '아직'}</small></button>
+        })}</div>
+        <div className={bd('rcb')}>{[...s.options.map((o, i) => ({ o, n: counts[i], c: `k${i}` })), { o: '아직', n: missing.length, c: 'no' }].filter(x => x.n).map(x => <div key={x.c} style={{ flex: `${x.n} 1 0` }}><i className={bd(`sw ${x.c}`)} style={{ width: 'auto' }} />{x.o} {x.n}</div>)}</div>
+        <p className="rd-foot">{isSample && <span className="rd-sample">예시 명단이에요. 우리 반 명단(번호, 이름)을 엑셀에서 복사해 아무 데나 붙여넣으면 바뀌고, 그때부터 저장돼요. </span>}도장을 고르고 학생 칸을 문지르거나 누르세요. 명단과 표시는 이 브라우저에만 저장돼요.</p>
       </section>
 
-      <div className="grid-2 even">
-        <section className="panel">
-          <div className="panel-head"><h2>미제출 안내</h2><span className="meta" aria-live="polite">{copied && `${copied} 복사됨`}</span></div>
-          <div className="pm-label">알림장·문자용 (학생 이름 없이)</div>
-          <pre className="pm-body">{missing.length ? notice : '모두 제출했어요.'}</pre>
-          <div className="pm-label">선생님 확인용 미제출 명단</div>
-          <pre className="pm-body">{missingList || '없음'}</pre>
-          <div className="row">
-            <button className="btn primary" disabled={!missing.length} onClick={() => copy(notice, '안내 문구')}>안내 문구 복사</button>
-            <button className="btn" disabled={!missing.length} onClick={() => copy(missingList, '미제출 명단')}>명단 복사</button>
-            <button className="btn" onClick={saveXlsx}>현황 엑셀 저장</button>
-          </div>
-          <p className="note">여러 가정이 보는 알림장에는 학생 이름을 넣지 않았어요.</p>
-        </section>
-
-        <section className="panel">
-          <div className="panel-head"><h2>설정과 명단</h2></div>
-          <div className="row">
-            <label className="field">학급<input value={s.className} onChange={e => upd({ className: e.target.value })} style={{ width: 120 }} /></label>
-            <label className="field grow">회신서 이름<input value={s.title} onChange={e => upd({ title: e.target.value })} /></label>
-            <label className="field">기한<input value={s.due} onChange={e => upd({ due: e.target.value })} style={{ width: 120 }} /></label>
-          </div>
-          <label className="field">선택지 (쉼표로 구분)
-            <input value={optText} onChange={e => setOptText(e.target.value)} onBlur={applyOptions} />
-            <span className="hint">선택지 수를 바꾸면 받은 응답이 비워져요.</span>
-          </label>
-          <details className="pm-paste">
-            <summary>우리 반 명단 넣기 (라벨·상담주간·체험학습에서도 같이 써요)</summary>
-            <textarea rows={4} value={rosterText} onChange={e => setRosterText(e.target.value)} aria-label="학급 명단" placeholder={'1\t김하늘\n2\t이도윤'} />
-            <div className="row"><button className="btn small" disabled={!rosterText.trim()} onClick={applyRoster}>명단 바꾸기</button></div>
-          </details>
-          <details className="pm-paste">
-            <summary>온라인 응답 붙여넣기 (구글 설문·e알리미 엑셀)</summary>
-            <textarea rows={4} value={respText} onChange={e => setRespText(e.target.value)} aria-label="응답 붙여넣기" placeholder={'김하늘\t동의\n이도윤\t동의하지 않음'} />
-            <div className="row"><button className="btn small" disabled={!respText.trim()} onClick={applyResponses}>응답 넣기</button></div>
-          </details>
-          <p className="note" aria-live="polite">{msg || '명단과 응답은 이 브라우저에만 저장돼요. 다른 회신서를 걷을 때는 이름과 선택지만 바꾸면 응답이 비워져요.'}</p>
-          <div><button className="btn text small" onClick={() => upd({ answers: {} })}>응답 모두 비우기</button></div>
-        </section>
-      </div>
+      <aside className="bx-rail">
+        <div className="bx-note">
+          {missing.length ? <><h2>아직 <em>{missing.length}명</em></h2>
+            <div className={bd('names')}>{missing.map(x => <button key={x.no} title="냈으면 누르세요" onClick={() => { const was = s.answers, k = Math.max(0, hand); upd({ answers: { ...was, [x.no]: k } }); setJust([x.no]); setHand(k); setSay({ text: `${x.name} 학생을 "${s.options[k]}"${ro(s.options[k])} 표시했어요.`, undo: back(was) }) }}>{x.no}. {x.name}</button>)}</div>
+            <p className={bd('memo')}>{notice}</p><p>여러 가정이 보는 알림장에 쓰는 글이라 이름은 넣지 않아요.</p></>
+            : <><h2>모두 냈어요</h2><p>이제 엑셀로 저장해 두세요.</p></>}
+        </div>
+        <div className="bx-out"><button className="main" disabled={!missing.length} onClick={copy}>{copyName}</button><button onClick={saveXlsx}>엑셀로 저장</button><button disabled={!missing.length} onClick={copyList}>안 낸 명단 복사</button><PickFiles className={bd('wide')} accept={TABLES} multiple={false} onFiles={files}>우리 반 명단 파일 넣기</PickFiles></div>
+        <SayLine say={say} setSay={setSay} />
+      </aside>
+      <div className="bx-dock"><button className={`n${missing.length ? '' : ' ok'}`} onClick={seeNote}>{missing.length ? `아직 ${missing.length}명` : '모두 냄'}</button><button className="main" disabled={!missing.length} onClick={copy}>{copyName}</button></div>
     </div>
   )
 }

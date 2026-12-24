@@ -1,6 +1,6 @@
 // 실행: npm test
 import assert from 'node:assert'
-import { findChanges, mostYear } from './rewrite.ts'
+import { findChanges, mostYear, restDay, sameWeekday } from './rewrite.ts'
 
 const text = `2026학년도 운영 계획
 1. 기간: 2026. 11. 26.(목) ~ 11. 27.(금)
@@ -24,3 +24,12 @@ assert.equal(d.find(x => x.from.startsWith('2027. 2. 12.'))?.to, '2028. 2. 12.(�
 assert.equal(d.find(x => x.from === '2. 3.(화)')?.to, '2. 3.(목)')
 console.log('ok', c.map(x => `${x.from} → ${x.to}${x.on ? '' : ' (끔)'}`))
 
+// 쉬는 날이 된 날짜 찾기와 같은 요일로 옮기기
+const e = findChanges('2026학년도 계획\n체험: 4. 24.(금)\n캠프: 2026. 4. 25.(토)\n어린이날 행사: 2026. 5. 4.(월)\n평일: 4. 21.(화)', 2026, 2027)
+const at = (f: string) => e.find(x => x.from === f)!
+assert.equal(restDay(at('4. 24.(금)')), '토요일')
+assert.equal(sameWeekday(at('4. 24.(금)')), '4. 23.(금)')
+assert.equal(restDay(at('2026. 4. 25.(토)')), '') // 원래 주말이던 일정은 묻지 않는다
+assert.equal(restDay(at('4. 21.(화)')), '')
+assert.equal(at('2026. 5. 4.(월)').date, '2027-05-04')
+assert.equal(sameWeekday(at('2026. 5. 4.(월)')), '2027. 5. 10.(월)') // 5. 3.은 노동절 대체공휴일

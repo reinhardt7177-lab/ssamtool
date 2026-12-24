@@ -1,36 +1,26 @@
-.labels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 0.9fr); gap: var(--gap); align-items: start }
-.two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px }
-.label-form .field select { max-width: 100% }
-.two textarea { font-size: 13px; resize: vertical; tab-size: 12 }
-.lines { display: grid; gap: 8px }
-.field.grow { flex: 1 1 260px }
-.field.grow input { width: 100% }
-
-.preview { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; display: grid; gap: 14px; justify-items: safe center; padding: 16px; background: var(--active); border-radius: var(--radius-card) }
-.sheet { position: relative; background: #fff; color: #111; zoom: var(--z, .62); flex: none }
-.cell { position: absolute; display: flex; gap: 2.5mm; padding: 2.5mm 3mm; overflow: hidden; line-height: 1.25 }
-.cell.bordered { outline: .2mm dashed #9a9a9a; outline-offset: -.1mm }
-.cell.photo-left { flex-direction: row; align-items: center }
-.cell.photo-top { flex-direction: column; align-items: center }
-.cell.text { align-items: center; justify-content: center }
-.cell.flip { transform: rotate(180deg) }
-.cell .txt { display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; min-height: 0; overflow-wrap: anywhere }
-.cell.photo-top .txt { flex: 0 0 auto; align-items: center }
-.cell .pic { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 1.5mm; background: #f1f1f1 }
-.cell.photo-left .pic { height: 100%; aspect-ratio: 3 / 4 }
-.cell.photo-top .pic { flex: 1 1 0; min-height: 0; aspect-ratio: 3 / 4 }
-.cell .pic img { width: 100%; height: 100%; object-fit: cover; display: block }
-.cell .pic span { font-size: 9pt; color: #999 }
-
-@media (max-width: 1200px) { .labels { grid-template-columns: minmax(0, 1fr) } .preview { position: static; max-height: none } }
+/* 라벨지. 화면의 종이가 그대로 인쇄된다: 화면에서는 폭에 맞춰 줄이고(--z), 인쇄할 때는 실제 크기로 */
+.lab-pages { --z: 1 }
+.lab-page { position: relative; zoom: var(--z); background: #e7dfcf; color: #111; overflow: hidden; border-radius: 2px; margin-bottom: 22px }
+.lab-cell { position: absolute; background: #fff; border-radius: 1.6mm; overflow: hidden; line-height: 1.25; color: #111; box-sizing: border-box }
+.lab-cell.empty { background: rgba(255, 255, 255, .55) } .lab-cell.used { background: repeating-linear-gradient(135deg, #cfc4ad 0 1px, #e7dfcf 1px 7px) } .lab-cell[data-on]:hover { box-shadow: 0 0 0 .5mm #111 }
+.lab-cell.flip > :not(button) { transform: rotate(180deg) } .lab-cell.flip { display: flex; flex-direction: column-reverse }
+.lab-in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 2.5mm; padding: 2mm 3mm; white-space: nowrap }
+.lab-cell:has(.lab-band) { display: flex; flex-direction: column } .lab-cell:has(.lab-band).flip { flex-direction: column-reverse } .lab-cell .lab-in.look-band { position: static; flex: 1; min-height: 0 }
+.lab-band { flex: none; display: grid; place-items: center; background: #111; color: #fff; white-space: nowrap }
+.lab-txt { display: flex; flex-direction: column; justify-content: center; min-width: 0 } .lab-in:not(.look-number, .look-photo-left) .lab-txt { width: 100% }
+.lab-in.look-number { justify-content: flex-start; gap: 4%; padding-left: 5% } .lab-no { font-family: var(--display-ko); line-height: 1; letter-spacing: 0 }
+.lab-in.look-photo-left { justify-content: flex-start } .lab-in.look-photo-left .lab-txt { flex: 1 } .lab-in.look-photo-top { flex-direction: column; gap: 1.5mm }
+.lab-pic { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 1.5mm; background: #f1ebde; aspect-ratio: 3 / 4; height: 100% } .look-photo-top .lab-pic { flex: 1 1 0; min-height: 0; height: auto } .look-photo-top .lab-txt { flex: none }
+.lab-pic img { width: 100%; height: 100%; object-fit: cover; display: block } .lab-pic span { font-size: 3mm; color: #6b675e }
+.lab-cell input { width: 100%; height: 100%; border: 0; border-radius: 0; background: #fff; text-align: center; font: 600 5mm/1.2 var(--font); padding: 0 2mm } .lab-cell input:focus { background: #fff3c4; outline: .6mm solid #111; outline-offset: -.6mm; box-shadow: none } .lab-cell input::placeholder { color: #6b675e; opacity: 1 }
+.lab-x { position: absolute; right: 1mm; top: 1mm; width: 6.4mm; height: 6.4mm; border: 0; border-radius: 1mm; background: #fff; color: #5d5a52; font: 400 5mm/1 var(--font); opacity: 0; padding: 0; z-index: 1 } .lab-cell:hover .lab-x, .lab-x:focus-visible { opacity: 1 } .lab-x:hover { background: #ffe3df; color: #a3161b }
+@media (max-width: 700px) { .lab-x { opacity: 1; background: none; width: 12mm; height: 12mm; font-size: 8mm } .lab-cell input { font-size: calc(16px / var(--z)) } }
 @media print {
   @page label { size: A4 portrait; margin: 0 }
-  .labels { display: block }
-  .preview { display: block; padding: 0; background: none; overflow: visible; max-height: none; position: static }
-  .sheet { page: label; zoom: 1; box-shadow: none; page-break-after: always; break-after: page; overflow: hidden }
-  .sheet:last-child { page-break-after: auto; break-after: auto }
-  .cell .pic { background: none }
-  .cell .pic span { visibility: hidden }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+  .bench:has(.lab-pages), .bench:has(.lab-pages) section { display: block; padding: 0; max-width: none }
+  .lab-page { page: label; zoom: 1; margin: 0; border-radius: 0; background: none; break-after: page }
+  .lab-page:not(:has(~ .lab-page:not(.no-print))) { break-after: auto }
+  .lab-cell { transform: translate(var(--dx, 0), var(--dy, 0)); border-radius: 0; box-shadow: none !important; background: none; animation: none !important }
+  .lab-cell.bordered { outline: .2mm dashed #9a9a9a; outline-offset: -.1mm } .lab-pic { background: none }
+  .lab-pages * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
 }
-@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) } }

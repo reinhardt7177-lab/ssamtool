@@ -43,6 +43,8 @@ const BENCH: Record<string, string> = {
   'newsletter': ON_PAPER, 'gongmun-draft': ON_PAPER, 'minutes': ON_PAPER, 'report': ON_PAPER,
   'pdf-merge': '쪽을 끌거나 눌러서 차례를 바꾸세요', 'doc-shrink': '파일을 놓으면 속에 든 사진이 보여요', 'convert': '파일을 놓고 바꿀 형식을 고르세요',
   'pumui': ON_TABLE, 'allowance': ON_TABLE, 'inspection': ON_TABLE,
+  'gongmun-check': '빨간 글씨를 누르면 그대로 고쳐져요', 'plan-rewrite': '가운데 손잡이를 끌어 올해 종이를 덮어 보세요', 'sign-sheet': '종이에 이름을 쓰고, QR로 서명을 받으세요', 'field-trip': '달력에서 기간을 고르고 종이에 쓰세요',
+  'label-maker': '라벨지 빈칸에 이름을 바로 쓰세요', 'reply-collect': '도장을 고르고 학생 칸을 쓱 문지르세요', 'counsel-week': '이름표를 끌어 시간을 옮기세요', 'transfer': '날짜만 정하면 할 일이 날짜에 맞춰 놓여요',
   'budget': '에듀파인 표를 아무 데나 붙여넣으세요', 'attendance': '표시, 달, 이름을 눌러 골라 보세요', 'safety-hours': '빈칸을 눌러 기록을 채우세요',
 }
 
@@ -87,7 +89,7 @@ function useLenis() {
   useEffect(() => {
     if (reduce()) return
     // 표·미리보기·글상자처럼 안에서 따로 스크롤되는 곳은 Lenis가 건드리지 않는다
-    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .rd-at-w, .cw-notice, .pm-body, .sign-pad, .minis, .tape ol') })
+    const lenis = new Lenis({ lerp: 0.075, prevent: (node: HTMLElement) => !!node.closest?.('textarea, select, .scroll-x, .preview, .nl-preview, .issues, .rd-at-w, .cw-notice, .pm-body, .sign-pad, .minis, .tape ol, .bd-cmp, .bd-wl') })
     let id = 0
     const raf = (t: number) => { lenis.raf(t); id = requestAnimationFrame(raf) }
     id = requestAnimationFrame(raf)

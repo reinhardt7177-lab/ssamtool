@@ -16,8 +16,8 @@ export function Tip() {
       setAt({ head, body, r: el.getBoundingClientRect() })
     }
     const off = () => setAt(null)
-    addEventListener('pointerover', over); addEventListener('scroll', off, true)
-    return () => { removeEventListener('pointerover', over); removeEventListener('scroll', off, true) }
+    addEventListener('pointerover', over); addEventListener('scroll', off, true); addEventListener('click', off, true)
+    return () => { removeEventListener('pointerover', over); removeEventListener('scroll', off, true); removeEventListener('click', off, true) }
   }, [])
   useEffect(() => {
     const el = box.current
@@ -42,6 +42,22 @@ export function usePaste(onText: (t: string) => void) {
     return () => removeEventListener('paste', on, true)
   }, [])
 }
+
+// 글이든 표든 붙여넣은 것을 화면 전체에서 받는다. false를 돌려주면 브라우저가 하던 대로 붙인다
+export function usePasteAll(onText: (t: string) => void | false) {
+  const fn = useRef(onText)
+  useEffect(() => { fn.current = onText })
+  useEffect(() => {
+    const on = (e: ClipboardEvent) => {
+      const t = e.clipboardData?.getData('text') ?? ''
+      if (t.trim() && fn.current(t) !== false) { e.preventDefault(); e.stopPropagation() }
+    }
+    addEventListener('paste', on, true)
+    return () => removeEventListener('paste', on, true)
+  }, [])
+}
+// 여러 줄이거나 칸이 나뉜 글인가 (한 낱말은 쓰던 칸에 그대로 붙인다)
+export const isTable = (t: string) => /[\t\n]/.test(t.trim())
 
 export async function readTable(files: File[], onText: (t: string) => void, setSay: (s: Say) => void) {
   const f = files.find(x => /\.(xlsx|xls|csv)$/i.test(x.name))
