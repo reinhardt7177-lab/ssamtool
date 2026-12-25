@@ -6,7 +6,7 @@ import { bd } from '../../lib/bd'
 import { still } from '../../lib/paper'
 import { loadRoster } from '../../lib/roster'
 import { loadSchool, renameSchool, saveSchool } from '../../lib/school'
-import { DAY_KO, daysBetween, fmt, fromIso, HOLIDAY_YEARS, HOLIDAYS, iso, parseOffDays } from './days'
+import { DAY_KO, daysBetween, fmt, fromIso, HOLIDAYS, iso, knowsHolidays, parseOffDays } from './days'
 import '../../ledger.css'
 import '../../read.css'
 import '../../board.css'
@@ -91,7 +91,7 @@ export function FieldTrip() {
   const [yy, mm] = mon.split('-').map(Number), pad = new Date(yy, mm - 1, 1).getDay(), last = new Date(yy, mm, 0).getDate()
   const move = (n: number) => setMon(iso(new Date(yy, mm - 1 + n, 1)).slice(0, 7))
   const toCal = () => { setMon(f.start.slice(0, 7)); cal.current?.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }) }
-  const unknown = [f.start, f.end].some(d => d && !HOLIDAY_YEARS.includes(Number(d.slice(0, 4))))
+  const unknown = [f.start, f.end].some(d => d && !knowsHolidays(d))
 
   const Signature = ({ who }: { who: string }) => (
     <div style={{ marginTop: '14pt', textAlign: 'right' as const, lineHeight: 2.2 }}>
@@ -142,7 +142,7 @@ export function FieldTrip() {
             })}</div>
           <p>{half ? <b>끝나는 날을 누르세요. 하루면 그대로 두세요.</b> : `수업일 ${schoolDays}일${days.length > schoolDays ? `, 쉬는 날 ${days.length - schoolDays}일은 빼고 셌어요.` : '이에요.'}`}</p>
           {late && doc === 'apply' && <p className={bd('warn')}>신청일이 {lead > 0 ? `시작 ${lead}일 전이에요` : '시작한 뒤예요'}. 규정은 {rules.leadDays}일 전까지예요.</p>}
-          {unknown && <p className={bd('warn')}>{HOLIDAY_YEARS.join('·')}년 밖의 공휴일은 몰라요. 아래 휴업일에 적어 주세요.</p>}
+          {unknown && <p className={bd('warn')}>공휴일은 2026년 1월부터 2029년 2월까지만 알아요. 아래 휴업일에 적어 주세요.</p>}
         </div>
         <div className={`rd-who ${bd('quota')}`}>
           <h2>{left < 0 ? `${-left}일 넘어요` : `${left}일 남아요`}</h2>
