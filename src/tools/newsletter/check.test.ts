@@ -30,6 +30,9 @@ assert.match(run({ rows: [{ label: '일시', value: '2027. 3. 1.(월)' }] })[0].
 // 빈 줄은 넘어가고, 반만 쓴 줄은 알린다
 assert.deepEqual(run({ rows: [...base.rows, { label: '', value: '' }] }), [])
 assert.equal(run({ rows: [...base.rows, { label: '장소', value: '' }] })[0].p, 'rows.1.value')
+// 일정표: 빈 줄은 넘어가고, 시간이나 활동이 빠진 줄은 알린다
+assert.deepEqual(run({ plan: [{ time: '', what: '', where: '' }, { time: '09:00', what: '출발', where: '' }] }), [])
+assert.deepEqual(run({ plan: [{ time: '', what: '출발', where: '' }] }).map(m => m.p), ['plan.0.time'])
 // 예시 글에는 학교 정보 말고는 걸리는 것이 없어야 한다
 for (const t of TEMPLATES.filter(t => t.id !== 'blank')) assert.deepEqual(check(t.letter, school, ''), [], t.id)
 // 예전에 저장한 글(쉼표로 이은 글자)도 그대로 읽는다

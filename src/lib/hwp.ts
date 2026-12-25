@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import wasmUrl from '@rhwp/core/rhwp_bg.wasm?url'
+import { readDoc, writeDoc } from './hwpDoc'
 import { CUT, fixCuts, fixFont, fixLogo, fixPage, fixRules, fixTables, noBlack, RULE, type Grid } from './hwpxFix'
 
 // rhwp 엔진(27MB)은 한글 파일을 처음 열 때만 받아 온다
@@ -152,6 +153,30 @@ export async function htmlToHwpx(html: string): Promise<Blob> {
   } finally {
     doc.free()
   }
+}
+
+// 화면에 그려 둔 서류를 잰 모양 그대로 한글 파일(hwp)로 만든다. hwp로 주는 까닭: 한글 2018은 hwpx에서 색칠한 칸의 글 뒤를 희거나 검게 칠한다
+export async function docToHwp(el: HTMLElement): Promise<Blob> {
+  const { HwpDocument } = await rhwp()
+  const { blocks, pics } = readDoc(el)
+  const blank = HwpDocument.createEmpty()
+  let shell: Uint8Array
+  try { blank.createBlankDocument(); shell = blank.exportHwpx() } finally { blank.free() }
+  const zip = await (await import('jszip')).default.loadAsync(shell), H = 'Contents/header.xml', S = 'Contents/section0.xml', M = 'Contents/content.hpf'
+  const made = writeDoc(blocks, await zip.file(H)!.async('string'), await zip.file(S)!.async('string'))
+  const flat = { createFolders: false } // 폴더 항목이 끼면 한글 엔진이 그림을 못 찾는다
+  zip.file(H, made.header, flat); zip.file(S, made.section, flat)
+  const items = await Promise.all(pics.map(async (img, i) => {
+    const c = document.createElement('canvas'), w = img.naturalWidth || img.width * 3, h = img.naturalHeight || img.height * 3 // 크기가 없는 SVG 로고
+    c.width = w; c.height = h
+    c.getContext('2d')!.drawImage(img, 0, 0, w, h)
+    const png = await new Promise<Blob>((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('그림을 옮기지 못했어요')))))
+    zip.file(`BinData/image${i + 1}.png`, await png.arrayBuffer(), flat)
+    return `<opf:item id="image${i + 1}" href="BinData/image${i + 1}.png" media-type="image/png" isEmbeded="1"/>`
+  }))
+  zip.file(M, (await zip.file(M)!.async('string')).replace('</opf:manifest>', `${items.join('')}</opf:manifest>`), flat)
+  const doc = new HwpDocument(await zip.generateAsync({ type: 'uint8array' }))
+  try { return new Blob([doc.exportHwp() as BlobPart], { type: TYPES.hwp }) } finally { doc.free() }
 }
 
 // 한글 문서의 글 전체 (표 안 글 포함)

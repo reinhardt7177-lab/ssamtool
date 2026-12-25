@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // 우리 학교 정보: 한 도구에서 고치면 다른 도구에도 그대로 들어간다 (이 브라우저에만 저장)
-export interface School { name: string; principal: string; contact: string; logo: string | null }
+export interface School { name: string; principal: string; contact: string; logo: string | null; slogan?: string }
 
 const STORE = 'ssamtool.school.v1'
 const OLD = 'ssamtool.newsletter.school.v1' // 공유 전 가정통신문이 쓰던 자리

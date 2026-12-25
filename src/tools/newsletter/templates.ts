@@ -12,6 +12,7 @@ export const day = (weeks: number, weekday: number) => fmt(iso(soon(weeks, weekd
 const span = (a: Date, b: Date) => `${fmt(iso(a))}~${a.getFullYear() === b.getFullYear() ? '' : `${b.getFullYear()}. `}${b.getMonth() + 1}. ${b.getDate()}.(${DAY_KO[b.getDay()]})`
 
 export interface Row { label: string; value: string }
+export interface Plan { time: string; what: string; where: string }
 export interface Reply {
   enabled: boolean
   title: string
@@ -25,6 +26,10 @@ export interface Letter {
   body: string
   rows: Row[]
   closing: string
+  no?: string          // 문서 번호 (예: 제2027-045호)
+  heads?: { rows?: string; plan?: string; tips?: string } // 작은 제목
+  plan?: Plan[]        // 일정표
+  tips?: string        // 부탁할 말 (한 줄에 하나)
   greet?: string       // 계절 인사를 고쳐 썼을 때만
   reply: Reply
 }
@@ -44,6 +49,8 @@ export const SEASON_GREETING: Record<number, string> = {
   12: '한 해를 마무리하는 12월, 한 해 동안 보내 주신 관심과 사랑에 감사드립니다.',
 }
 
+export const HEADS = { rows: '안내', plan: '일정', tips: '가정에서 도와주세요' }
+
 const NO_REPLY: Reply = { enabled: false, title: '', question: '', options: [], fields: [], due: '' }
 
 export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
@@ -59,6 +66,13 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
         { label: '대상', value: '전교생 및 학부모' },
         { label: '안내', value: '주차 공간이 좁으니 대중교통을 이용해 주세요.' },
       ],
+      heads: { rows: '행사 개요', plan: '발표 순서', tips: '함께 지켜 주세요' },
+      plan: [
+        { time: '10:00~10:10', what: '여는 말씀', where: '강당' },
+        { time: '10:10~11:00', what: '1~3학년 무대', where: '강당' },
+        { time: '11:10~12:00', what: '4~6학년 무대', where: '강당' },
+      ],
+      tips: '발표하는 동안에는 휴대 전화를 무음으로 바꿔 주세요.\n사진은 자리에 앉아서 찍어 주세요.',
       closing: '바쁘시더라도 많이 오셔서 자리를 빛내 주시기 바랍니다.',
       reply: NO_REPLY,
     },
@@ -91,11 +105,20 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
         { label: '장소', value: '국립중앙과학관 (대전)' },
         { label: '대상', value: '4학년 전체' },
         { label: '이동', value: '전세 버스' },
-        { label: '준비물', value: '도시락, 물, 편한 운동화, 필기도구' },
         { label: '비용', value: '없음 (교육청 지원)' },
+        { label: '준비물', value: '도시락, 물, 필기도구' },
       ],
+      heads: { rows: '체험학습 개요', plan: '하루 일정', tips: '가정에서 도와주세요' },
+      plan: [
+        { time: '08:40~09:00', what: '인원 확인, 버스 안전교육', where: '교실' },
+        { time: '09:00~10:00', what: '과학관으로 이동', where: '전세 버스' },
+        { time: '10:00~12:00', what: '모둠별 전시 관람', where: '상설 전시관' },
+        { time: '12:00~14:00', what: '점심 식사, 천체관 관람', where: '야외 쉼터, 천체관' },
+        { time: '14:00~15:00', what: '학교로 이동, 인원 확인 뒤 귀가', where: '학교 운동장' },
+      ],
+      tips: '활동하기 편한 옷과 운동화를 준비해 주세요.\n멀미약은 출발 30분 전에 먹도록 도와주세요.',
       closing: '아이들에게 뜻깊은 하루가 되도록 정성껏 준비하겠습니다.',
-      reply: { enabled: true, title: '현장체험학습 참가 동의서', question: '현장체험학습 참가에', options: ['동의합니다', '동의하지 않습니다'], fields: ['건강상 유의할 점(알레르기, 멀미 등)', '비상 연락처'], due: day(2, 5) },
+      reply: { enabled: true, title: '현장체험학습 참가 동의서', question: '현장체험학습 참가에', options: ['동의합니다', '동의하지 않습니다'], fields: ['건강상 유의할 점 (알레르기, 멀미 등)', '비상 연락처'], due: day(2, 5) },
     },
   },
   {
@@ -109,6 +132,8 @@ export const TEMPLATES: { id: string; name: string; letter: Letter }[] = [
         { label: '시간', value: '14:30~17:00 (한 가정 20분)' },
         { label: '방법', value: '대면 상담 또는 전화 상담' },
       ],
+      heads: { rows: '상담 안내', tips: '이렇게 준비해 주세요' },
+      tips: '궁금한 점을 미리 적어 두시면 짧은 시간에도 알차게 이야기할 수 있습니다.\n시간을 바꾸셔야 하면 담임 선생님께 미리 알려 주세요.',
       closing: '편안한 마음으로 신청해 주시기 바랍니다.',
       reply: { enabled: true, title: '학부모 상담 신청서', question: '상담 방법', options: ['대면 상담', '전화 상담'], fields: ['희망 날짜', '희망 시간', '상담하고 싶은 내용'], due: day(2, 3) },
     },

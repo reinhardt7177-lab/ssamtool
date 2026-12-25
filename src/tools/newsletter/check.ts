@@ -27,6 +27,12 @@ export function check(l: Letter, school: School, date: string, tall = false): Ma
       if (first < issue) add(`rows.${i}.value`, '발행일보다 앞선 날짜예요', { soft: true })
     }
   })
+  l.plan?.forEach((r, i) => {
+    if (![r.time, r.what, r.where].some(v => v.trim())) return
+    if (!r.time.trim()) add(`plan.${i}.time`, '일정표에 시간이 비었어요')
+    if (!r.what.trim()) add(`plan.${i}.what`, '일정표에 활동이 비었어요')
+  })
+  items(l.tips ?? '').forEach((v, i) => { if (v) look(`tips.${i}`, v) })
   if (l.reply.enabled) {
     if (!l.reply.due.trim()) add('reply.due', '회신 기한이 비었어요')
     const due = look('reply.due', l.reply.due)[0]

@@ -19,13 +19,14 @@ export const X = ({ what, onClick }: { what: string; onClick: () => void }) =>
   <button className="bx-x" aria-label={`${what || '빈칸'} 빼기`} title="빼기" onClick={onClick}>×</button>
 
 // 종이 작업대: (틀) | 고쳐 쓰는 종이 | 빨간펜·내보내기. draw(paper)는 쓰는 종이, draw()는 내보내는 글이다
-export function Bench({ name, fileName, draw, check, put, lists, say, setSay, page = '', deal, forms, tray, onKey, copyText }: {
+export function Bench({ name, fileName, draw, check, put, lists, say, setSay, page = '', deal, forms, tray, onKey, copyText, exact }: {
   name: string; fileName: string; draw: (on?: Paper) => ReactNode
   check: (tall: boolean) => Mark[]         // useCallback으로 감싸서 준다: 바뀔 때마다 다시 본다
   put: (p: string, v: string) => void; lists?: Lists
   say: Say; setSay: (s: Say) => void
   page?: string; deal?: boolean; forms?: ReactNode; tray?: ReactNode
   onKey?: (e: KeyboardEvent) => void
+  exact?: boolean                          // 한글 파일을 화면 모양 그대로 만든다 (useExport)
   copyText?: string                        // 있으면 모양 없이 글만 복사한다
 }) {
   const [marks, setMarks] = useState<Mark[]>(() => check(false))
@@ -79,7 +80,7 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
     },
   }
 
-  const { saveHwpx, copy } = useExport(out, fileName, setSay, copyText)
+  const { saveHwpx, copy } = useExport(out, fileName, setSay, copyText, exact)
   const notes = list.map(m => ({
     key: m.p, text: m.text, go: () => goTo(m.p),
     fix: m.fix && { label: m.fix.label, run: () => { write(m.p, m.fix!.value); setSay('고쳤어요.') } },

@@ -3,6 +3,9 @@
 .how button { margin-left: 16px; border: 0; background: none; padding: 0; font: 500 14px/28px var(--font); color: #c4c6c9; text-decoration: underline; text-underline-offset: 4px }
 .how button:hover { color: var(--night-ink) }
 .case-folder__inner.flat { padding: 0; align-items: start }
+/* 서류 글꼴: 한글이나 오피스와 함께 깔린 것을 쓴다. 브라우저마다 이름을 다르게 알아서 모두 적고, 없으면 굵은 고딕으로 */
+@font-face { font-family: "HY헤드라인M"; src: local("HY헤드라인M"), local("HYHeadLine M"), local("HYHeadLine-Medium"), local("HYHeadLineM"), local("Malgun Gothic Bold"), local("맑은 고딕 Bold"), local("AppleSDGothicNeo-Bold"), local("Noto Sans CJK KR Bold"), local("NotoSansCJKkr-Bold") }
+@font-face { font-family: "함초롬바탕"; src: local("함초롬바탕"), local("HCR Batang"), local("HCRBatang"), local("Batang"), local("바탕"), local("AppleMyungjo") }
 .bench { color: var(--ci); padding: 32px; display: grid; grid-template-columns: 164px minmax(0, 1fr) 292px; gap: 32px; align-items: start; min-width: 0 }
 .bench.solo { grid-template-columns: minmax(0, 1fr) 292px }
 .bench h2 { margin: 0 }
@@ -14,6 +17,7 @@
 .bx-form, .bx-tray { position: relative; transition: transform .35s var(--ease) }
 .bx-crop { height: 92px; overflow: hidden; background: #fff; border-radius: 2px }
 .bx-mini { width: 794px; padding: 40px 60px; zoom: .206 }
+.bx-form .bx-mast { display: none } .bx-form .bx-mini { padding-top: 20px } /* 머리 상자는 다 같으니 제목부터 보이게 */
 .bx-form button, .bx-tray button { display: block; width: 100%; border: 0; background: none; padding: 7px 0 0; text-align: left; color: inherit; font: 600 15px/20px var(--font) }
 :is(.bx-form, .bx-tray) button::after { content: ""; position: absolute; inset: 0 }
 :is(.bx-form, .bx-tray) button:focus-visible { outline: 0; box-shadow: none } :is(.bx-form, .bx-tray) button:focus-visible::after { outline: 2px solid #111; outline-offset: 5px }
@@ -50,6 +54,12 @@
 .bx-chip.right { position: absolute; right: 0; top: -2px } .bx-chip.up { top: -32px }
 .bx-cut .bx-chip.right { top: 8px }
 .bx-table > .bx-chip { position: absolute; right: 0; bottom: -32px }
+.bx-mast .bx-chip { padding: 0 6px; font-size: 12px } .bx-mast .off { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0 } .bx-mast td:hover > .off, .bx-mast .off:focus-visible { opacity: 1 }
+.bx-sheet:hover .bx-mast [data-k^="school."]:not(:hover, :focus, :empty), .bx-sheet:hover .bx-mast td:not(:hover) .bx-e:not(:focus, :empty) { background: none }
+.bx-mast td:nth-last-child(2) .bx-e:is(:hover, :focus) { color: #111 }
+.bx-chip.by { margin: -3px 0 -3px 10px; vertical-align: middle } .bx-info .bx-e.pen::after { left: -20px; top: 0 }
+.bx-chip.right.hi { top: -28px } .bx-chip.tear { top: 6px !important } .bx-two.low { top: auto; bottom: -32px }
+.bx-pairs td:not(:last-child) > .bx-x { right: 3px }
 .bx-kid .bx-chip { position: absolute; left: 0; top: -2px }
 .bx-x { width: 26px; height: 26px; border: 0; border-radius: 4px; background: none; color: #5d5a52; font: 400 18px/1 var(--font); opacity: 0; padding: 0 }
 .bx-x:hover { background: #ffe3df; color: #a3161b }
@@ -124,11 +134,17 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
   .bx-sheet .bx-chip { height: 34px; line-height: 32px; font-size: 13.5px; padding: 0 12px } .bx-chip.up { top: -38px }
   .bx-sheet p > .bx-chip.right { position: static; display: block; margin: 8px 0 4px }
   .bx-sheet .bx-table { margin-bottom: 54px } .bx-table > .bx-chip { bottom: -42px }
-  .bx-sheet .bx-cut { margin-bottom: 52px !important }
+  .bx-sheet .bx-cut { margin-bottom: 14px !important }
   .bx-sheet .bx-line { min-width: 60px !important } .bx-sheet .bx-field { padding-right: 34px } .bx-sheet .bx-field .bx-line { display: block; min-height: 1.5em } .bx-sheet .bx-field .bx-x { right: 0 }
   .bx-sheet .bx-kid { padding-top: 46px }
   .bx-sheet td .bx-field { padding-right: 0 } .bx-sheet td .bx-field .bx-x { right: -32px }
   .bx-sheet .bx-two { position: static; margin: 8px 0 4px }
+  .bx-sheet :is(.bx-mast, .bx-pairs), .bx-sheet :is(.bx-mast, .bx-pairs) tbody { display: block }
+  .bx-sheet .bx-mast { border: 2.6px solid #1d3a6e } .bx-sheet .bx-mast tr { display: contents } .bx-sheet .bx-mast tbody { display: flex !important; flex-direction: column } .bx-sheet .bx-mast td { border: 0 !important; text-align: center !important } .bx-sheet .bx-mast td[rowspan]:last-child { order: 1; border-top: 1px solid #1d3a6e !important } .bx-sheet .bx-mast .off { opacity: 1; position: static; transform: none; margin-left: 10px }
+  .bx-sheet .bx-pairs { border-bottom: 1px solid #6b7686 } .bx-sheet .bx-pairs tr { display: grid; grid-template-columns: 27% minmax(0, 1fr) } .bx-sheet .bx-pairs :is(th, td) { width: auto !important; border-bottom-width: 0 !important } .bx-sheet .bx-pairs td { border-left-width: 0 !important } .bx-sheet .bx-pairs td[colspan="4"] { grid-column: 1 / -1; border-left-width: 1px !important }
+  .bx-sheet .bx-plan col { width: 31% !important } .bx-sheet .bx-plan col:nth-child(2) { width: auto !important } .bx-sheet .bx-plan :is(th, td) { width: auto !important; padding: 7px 5px !important } .bx-sheet .bx-plan td:last-child { padding-right: 26px !important }
+  .bx-sheet .bx-pairs .bx-opt { display: inline-block !important; margin: 6px 4px !important } .bx-sheet p[style*="justify"] { text-align: left !important }
+  .bx-sheet .bx-cut td { padding: 0 !important } .bx-chip.tear { position: static !important; display: block; margin: 0 auto 12px } .bx-two.low { position: absolute !important; bottom: -42px }
   td > .bx-x { right: 3px } .bx-opt .bx-x { width: 30px; height: 30px }
   .bx-sheet .bx-opt { display: block; margin: 4px 0 !important; white-space: normal !important }
 }
