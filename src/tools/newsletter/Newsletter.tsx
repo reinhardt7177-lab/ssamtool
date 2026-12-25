@@ -48,8 +48,8 @@ function Doc({ school, letter: l, date, greeting, on }: DocProps) {
   return (
     <div style={S.doc}>
       <div style={S.top} className="bx-rel">
-        {school.logo && <img src={school.logo} alt="" style={{ height: '26pt', width: 'auto' }} />}
         <span>{t('school.name', school.name, '학교 이름')} 가정통신문</span>
+        {school.logo && <img src={school.logo} alt="" style={{ height: '26pt', width: 'auto', marginLeft: 'auto' }} />}
         {on?.logo}
       </div>
       <div style={S.title}>{on ? t('title', l.title, '제목을 쓰세요') : l.title || '제목을 입력하세요'}</div>
@@ -222,7 +222,7 @@ export function Newsletter() {
 
   const tools = (paper: Paper): Tools => ({
     slot: (p, v, ask) => { const row = p.match(/^rows\.(\d+)\.label$/); return paper.slot(p, v, ask, row ? s => pasteRows(+row[1], s) : undefined) },
-    logo: school.logo ? <Chip className="right" onClick={() => setSchool(s => ({ ...s, logo: null }))}>로고 빼기</Chip>
+    logo: school.logo ? <Chip className="right up" onClick={() => setSchool(s => ({ ...s, logo: null }))}>로고 빼기</Chip>
       : <label className="bx-chip right">+ 학교 로고<input type="file" accept="image/*" onChange={e => pickLogo(e.currentTarget)} /></label>,
     hi: () => setGreeting(g => !g),
     row: addRow,

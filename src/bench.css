@@ -47,7 +47,7 @@
 .bx-chip { display: inline-block; border: 1px solid #b8ae9a; background: #fffcf9; color: #3d3a33; border-radius: 4px; height: 26px; padding: 0 9px; font: 500 12.5px/24px var(--font); letter-spacing: 0; text-indent: 0; white-space: nowrap; cursor: pointer }
 .bx-chip:hover { background: #111; border-color: #111; color: #fff }
 .bx-chip input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden } .bx-chip:focus-within { outline: 2px solid #111; outline-offset: 2px }
-.bx-chip.right { position: absolute; right: 0; top: -2px }
+.bx-chip.right { position: absolute; right: 0; top: -2px } .bx-chip.up { top: -32px }
 .bx-cut .bx-chip.right { top: 8px }
 .bx-table > .bx-chip { position: absolute; right: 0; bottom: -32px }
 .bx-kid .bx-chip { position: absolute; left: 0; top: -2px }
@@ -121,7 +121,7 @@ td > .bx-x { position: absolute; right: -32px; top: calc(50% - 13px) }
   .bx-sheet > div { font-size: 16px !important }
   .bx-sheet table { font-size: 15px !important; table-layout: fixed } .bx-sheet th { width: 27% !important; padding: 7px 4px !important } .bx-sheet td { padding: 7px 9px !important } .bx-sheet td:has(.bx-x) { padding-right: 34px !important }
   .bx-sheet .bx-meta .bx-bar { display: none } .bx-sheet .bx-meta { font-size: 13.5px !important } .bx-sheet .bx-meta .bx-e { display: inline-block; margin-left: 24px }
-  .bx-sheet .bx-chip { height: 34px; line-height: 32px; font-size: 13.5px; padding: 0 12px }
+  .bx-sheet .bx-chip { height: 34px; line-height: 32px; font-size: 13.5px; padding: 0 12px } .bx-chip.up { top: -38px }
   .bx-sheet p > .bx-chip.right { position: static; display: block; margin: 8px 0 4px }
   .bx-sheet .bx-table { margin-bottom: 54px } .bx-table > .bx-chip { bottom: -42px }
   .bx-sheet .bx-cut { margin-bottom: 52px !important }

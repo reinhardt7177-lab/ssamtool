@@ -57,3 +57,15 @@ export function fixTables(header: string, section: string, grids: Grid[]): { hea
 export const fixPage = (section: string) => section
   .replace(/<hp:margin [^>]*\/>(?=\s*<\/hp:pagePr>)/, '<hp:margin header="0" footer="0" gutter="0" left="5102" right="5102" top="4252" bottom="4252"/>')
   .replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '')
+
+// 화면과 같은 글꼴로. 맑은 고딕이 없는 컴퓨터에서는 한글이 비슷한 고딕으로 바꿔 보여 준다
+export const fixFont = (header: string) => header.replace(/ face="함초롬(?:바탕|돋움)"/g, ' face="맑은 고딕"')
+
+// 표 밖의 그림은 학교 로고뿐이다: 글자처럼 넣지 않고 첫 줄 오른쪽 끝에 띄운다. 제목을 밀거나 가리지 않게 아래 끝을 첫 줄에 맞춘다
+export const fixLogo = (section: string) => section.replace(/<hp:tbl [\s\S]*?<\/hp:tbl>|<hp:pic [\s\S]*?<\/hp:pic>/g, x => {
+  if (x.startsWith('<hp:tbl')) return x
+  const h = Number(x.match(/<hp:sz [^>]*height="(\d+)"/)?.[1] ?? 0)
+  return setAttr(x, 'textWrap', 'IN_FRONT_OF_TEXT').replace(/<hp:pos [^>]*>/, tag => Object.entries({
+    treatAsChar: 0, flowWithText: 0, allowOverlap: 1, vertRelTo: 'PAPER', horzRelTo: 'COLUMN', vertAlign: 'TOP', horzAlign: 'RIGHT', vertOffset: Math.max(1400, 5900 - h),
+  }).reduce((t, [k, v]) => setAttr(t, k, v), tag))
+})

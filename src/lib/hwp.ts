@@ -1,6 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import wasmUrl from '@rhwp/core/rhwp_bg.wasm?url'
-import { fixPage, fixTables, noBlack, type Grid } from './hwpxFix'
+import { fixFont, fixLogo, fixPage, fixTables, noBlack, type Grid } from './hwpxFix'
 
 // rhwp 엔진(27MB)은 한글 파일을 처음 열 때만 받아 온다
 let ready: Promise<typeof import('@rhwp/core')> | null = null
@@ -64,8 +64,8 @@ async function tidyHwpx(bytes: Uint8Array, grids?: Grid[]): Promise<Blob> {
   let header = noBlack(await zip.file(H)!.async('string'))
   if (grids) {
     const fixed = fixTables(header, await zip.file(S)!.async('string'), grids)
-    header = fixed.header
-    zip.file(S, fixPage(fixed.section), { createFolders: false })
+    header = fixFont(fixed.header)
+    zip.file(S, fixLogo(fixPage(fixed.section)), { createFolders: false })
   }
   zip.file(H, header, { createFolders: false })
   zip.file('mimetype', await zip.file('mimetype')!.async('uint8array'), { compression: 'STORE', createFolders: false }) // 압축하지 않은 채 맨 앞에 있어야 한다
@@ -104,11 +104,11 @@ async function measure(box: HTMLElement): Promise<Grid[]> {
 function keepLook(box: HTMLElement) {
   box.querySelectorAll<HTMLElement>('span').forEach(s => {
     const w = parseFloat(s.style.minWidth), gap = parseFloat(s.style.marginRight)
-    if (s.style.borderBottom && w && !s.textContent!.trim()) s.replaceWith('_'.repeat(Math.round(w / 5.5))) // 밑줄 하나는 글자 크기의 절반 너비
+    if (s.style.borderBottom && w && !s.textContent!.trim()) s.replaceWith('_'.repeat(Math.round(w / 4.4))) // 맑은 고딕 밑줄 하나의 너비(pt)
     else if (gap) s.append('\u00a0'.repeat(Math.round(gap / 4)))
   })
   box.querySelectorAll<HTMLElement>('div,p').forEach(p => {
-    if (p.style.borderTopStyle === 'dashed') p.textContent = `${'- '.repeat(22)} ${p.textContent!.trim()} ${' -'.repeat(22)}`
+    if (p.style.borderTopStyle === 'dashed') p.textContent = `${'- '.repeat(25)} ${p.textContent!.trim()} ${' -'.repeat(25)}`
     if (p.style.paddingLeft && !p.querySelector('div,p,table')) { p.style.margin = ''; p.style.marginLeft = p.style.paddingLeft } // rhwp는 margin을 한 줄로 쓰면 못 읽는다
   })
 }

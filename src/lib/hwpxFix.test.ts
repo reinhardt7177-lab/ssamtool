@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { fixPage, fixTables, noBlack } from './hwpxFix'
+import { fixFont, fixLogo, fixPage, fixTables, noBlack } from './hwpxFix'
 
 const char = '<hh:charPr id="0" height="1000" shadeColor="none"><hh:underline type="NONE"/><hh:strikeout shape="NONE" color="#000000"/></hh:charPr>'
 const none = '<hc:fillBrush><hc:winBrush faceColor="none" hatchColor="#999999" alpha="0"/></hc:fillBrush>'
@@ -16,3 +16,9 @@ assert.deepEqual([...r.section.matchAll(/ (?:paraPr|charPr)IDRef="(\d)"/g)].map(
 assert.ok(r.header.includes('<hh:charProperties itemCnt="3">') && r.header.includes('<hh:charPr id="1" height="1050"><hh:bold/>') && r.header.includes('horizontal="CENTER"'))
 assert.equal(fixTables(head, table, []).section, table) // 짝이 안 맞으면 그대로 둔다
 assert.ok(!fixPage('<hp:pagePr><hp:margin left="1"/></hp:pagePr><hp:linesegarray><hp:lineseg/></hp:linesegarray>').includes('lineseg'))
+
+const pic = '<hp:pic id="0" textWrap="TOP_AND_BOTTOM"><hp:sz width="6000" height="2600"/><hp:pos treatAsChar="1" flowWithText="1" allowOverlap="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/></hp:pic>'
+const moved = fixLogo(`${pic}<hp:tbl id="1">${pic}</hp:tbl>`)
+assert.ok(moved.startsWith('<hp:pic id="0" textWrap="IN_FRONT_OF_TEXT">') && moved.includes('horzAlign="RIGHT" vertOffset="3300"'))
+assert.ok(moved.endsWith(`<hp:tbl id="1">${pic}</hp:tbl>`)) // 표 안의 서명은 그대로
+assert.equal(fixFont('<hh:font id="1" face="함초롬바탕"/>'), '<hh:font id="1" face="맑은 고딕"/>')
