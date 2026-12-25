@@ -1,0 +1,59 @@
+// rhwp가 만든 HWPX를 한컴 한글에서 화면과 같게 보이도록 바로잡는다 (한글 2018에서 열어 보며 맞췄다)
+
+// 한글 2018은 "색 없음"(none)을 검정으로 읽어 글 전체를 검은 바탕으로 덮고, 취소선도 켠다. 없음은 아예 적지 않는다
+export const noBlack = (header: string) => header
+  .replace(/<hc:fillBrush>\s*<hc:winBrush faceColor="none"[^>]*\/>\s*<\/hc:fillBrush>/g, '')
+  .replace(/ shadeColor="none"/g, '')
+  .replace(/<hh:strikeout shape="NONE"[^>]*\/>/g, '')
+
+// 화면에서 잰 표: 칸은 문서에 나오는 차례. 길이는 한글 단위(1/7200인치)
+export interface Cell { w: number; h: number; align: 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFY'; size: number; bold: boolean; mid: boolean }
+export interface Grid { w: number; h: number; cells: Cell[] }
+
+const setAttr = (tag: string, name: string, v: string | number) => tag.replace(new RegExp(` ${name}="[^"]*"`), ` ${name}="${v}"`)
+
+// rhwp는 붙여넣은 표에서 칸 너비·정렬·굵기를 버리고, 머리칸 회색을 표 전체에 깐다. 잰 값으로 되돌린다
+export function fixTables(header: string, section: string, grids: Grid[]): { header: string; section: string } {
+  const tables = section.match(/<hp:tbl [\s\S]*?<\/hp:tbl>/g) ?? []
+  const count = (t: string) => (t.match(/<hp:tc /g) ?? []).length
+  if (tables.length !== grids.length || tables.some((t, i) => count(t) !== grids[i].cells.length)) return { header, section } // 짝이 안 맞으면 건드리지 않는다
+  const plain = [...header.matchAll(/<hh:borderFill id="(\d+)"[\s\S]*?<\/hh:borderFill>/g)].find(m => !m[0].includes('fillBrush'))?.[1]
+
+  // 기본 모양을 베껴 정렬·굵기만 바꾼 모양을 더하고 그 번호를 돌려준다
+  const made = new Map<string, number>()
+  const variant = (tag: 'charPr' | 'paraPr', key: string, change: (xml: string) => string) => {
+    const had = made.get(tag + key)
+    if (had !== undefined) return had
+    const all = [...header.matchAll(new RegExp(`<hh:${tag} id="(\\d+)"[\\s\\S]*?</hh:${tag}>`, 'g'))], base = all.find(m => m[1] === '0')
+    if (!base) return 0
+    const id = Math.max(...all.map(m => +m[1])) + 1, list = tag === 'charPr' ? 'charProperties' : 'paraProperties'
+    header = header.replace(`</hh:${list}>`, () => change(setAttr(base[0], 'id', id)) + `</hh:${list}>`)
+      .replace(new RegExp(`<hh:${list} itemCnt="\\d+"`), `<hh:${list} itemCnt="${all.length + 1}"`)
+    made.set(tag + key, id)
+    return id
+  }
+  let t = 0
+  section = section.replace(/<hp:tbl [\s\S]*?<\/hp:tbl>/g, table => {
+    const g = grids[t++]
+    let c = 0
+    return table
+      .replace(/^<hp:tbl [^>]*>/, tag => (plain ? setAttr(tag, 'borderFillIDRef', plain) : tag))
+      .replace(/<hp:sz [^>]*>/, tag => setAttr(setAttr(tag, 'width', g.w), 'height', g.h))
+      .replace(/<hp:tc [\s\S]*?<\/hp:tc>/g, tc => {
+        const x = g.cells[c++]
+        const para = variant('paraPr', x.align, xml => xml.replace(/horizontal="\w+"/g, `horizontal="${x.align}"`))
+        const char = variant('charPr', `${x.size}${x.bold}`, xml => {
+          const sized = setAttr(xml, 'height', x.size)
+          return x.bold ? sized.replace(/<hh:underline/, '<hh:bold/><hh:underline') : sized
+        })
+        return setAttr(tc, 'hasMargin', 1).replace(/ vertAlign="\w+"/, ` vertAlign="${x.mid ? 'CENTER' : 'TOP'}"`).replace(/ paraPrIDRef="0"/g, ` paraPrIDRef="${para}"`).replace(/ charPrIDRef="0"/g, ` charPrIDRef="${char}"`)
+          .replace(/<hp:cellSz [^>]*>/, tag => setAttr(setAttr(tag, 'width', x.w), 'height', x.h))
+      })
+  })
+  return { header, section }
+}
+
+// 쪽 여백을 인쇄와 같게(좌우 18mm, 위아래 15mm) 하고, 옛 폭으로 잰 줄 자리는 지워 한글이 새로 재게 한다
+export const fixPage = (section: string) => section
+  .replace(/<hp:margin [^>]*\/>(?=\s*<\/hp:pagePr>)/, '<hp:margin header="0" footer="0" gutter="0" left="5102" right="5102" top="4252" bottom="4252"/>')
+  .replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '')
