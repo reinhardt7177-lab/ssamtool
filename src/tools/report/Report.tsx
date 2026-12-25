@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { Bench, Chip, X, type Paper, type Say } from '../../components/Bench'
-import { S } from '../../components/docStyle'
+import { Cols, Cover, G } from '../../components/official'
 import { items, listsOf } from '../../lib/paper'
 import { useSaved } from '../../lib/saved'
 import { useSchoolName } from '../../lib/school'
@@ -22,7 +22,7 @@ interface Survey { open: boolean; setOpen: (b: boolean) => void; take: (s: strin
 
 function Doc({ f, stats, school, on, sv }: { f: ReportForm; stats: Stat[]; school: string; on?: Paper; sv?: Survey }) {
   const t = (p: string, v: string, ask: string) => on?.slot(p, v, ask) ?? v
-  const pad = { paddingLeft: '10pt' }, head = { fontWeight: 700 }
+  const pad = G.a, head = G.h
   let n = 1
   const section = (k: 'did' | 'good' | 'next', name: string) => {
     const a = items(f[k]), rows = on ? a : a.filter(Boolean)
@@ -41,8 +41,8 @@ function Doc({ f, stats, school, on, sv }: { f: ReportForm; stats: Stat[]; schoo
     </div>
   )
   return (
-    <div style={S.doc}>
-      <div style={S.title}>{on ? t('title', f.title, '제목을 쓰세요') : f.title || '결과보고서'}</div>
+    <div style={G.doc}>
+      <Cover title={on ? t('title', f.title, '제목을 쓰세요') : f.title || '결과보고서'} by={t('school.name', school, '학교 이름')} />
       <p style={head}>{n++}. 개요</p>
       <div style={pad}>가. 기간: {t('period', f.period, '기간')}</div>
       <div style={pad}>나. 대상: {t('target', f.target, '대상')}</div>
@@ -50,17 +50,18 @@ function Doc({ f, stats, school, on, sv }: { f: ReportForm; stats: Stat[]; schoo
       {stats.length > 0 && <>
         <p className="bx-rel" style={head}>{n++}. 설문 결과{sv && <span className="bx-two"><Chip onClick={() => sv.setOpen(true)}>설문 바꾸기</Chip><Chip onClick={sv.drop}>빼기</Chip></span>}</p>
         {drop}
-        {stats.map(s => (
-          <table key={s.q} style={S.table}><tbody>
-            <tr><th style={S.head} colSpan={3}>{s.q} (응답 {s.total}명)</th></tr>
-            {s.answers.map(([a, c]) => <tr key={a}><td style={S.cell}>{a}</td><td style={{ ...S.cell, ...S.right }}>{c}명</td><td style={{ ...S.cell, ...S.right }}>{((c / s.total) * 100).toFixed(1)}%</td></tr>)}
+        {stats.map((s, i) => <Fragment key={s.q}>
+          <p style={{ ...pad, breakAfter: 'avoid', marginTop: i ? '10px' : 0 }}>{mark(i)}. {s.q} (응답 {s.total}명)</p>
+          <table className="bx-grid" style={G.table}><Cols w={[86, ...s.answers.map(() => 0), 60]} /><tbody>
+            <tr><th style={G.head}>구분</th>{s.answers.map(([a]) => <th key={a} style={G.head}>{a}</th>)}<th style={G.head}>계</th></tr>
+            <tr><td style={G.mid}>인원(명)</td>{s.answers.map(([a, c]) => <td key={a} style={G.mid}>{c}</td>)}<td style={G.mid}>{s.total}</td></tr>
+            <tr><td style={G.mid}>비율(%)</td>{s.answers.map(([a, c]) => <td key={a} style={G.mid}>{((c / s.total) * 100).toFixed(1)}</td>)}<td style={G.mid}>100</td></tr>
           </tbody></table>
-        ))}
+        </Fragment>)}
       </>}
       {sv && !stats.length && (drop || <p className="bx-adds"><Chip onClick={() => sv.setOpen(true)}>+ 설문 결과</Chip></p>)}
       {section('good', '성과')}
       {section('next', '개선할 점')}
-      <p style={{ ...S.center, fontWeight: 700, fontSize: '13pt', marginTop: '18pt' }}>{t('school.name', school, '학교 이름')}</p>
     </div>
   )
 }
@@ -91,7 +92,7 @@ export function Report() {
   }
   const sv: Survey = { open, setOpen, take, file, drop: () => swap('', '설문 결과를 뺐어요.') }
   return (
-    <Bench name="결과보고서" fileName={f.title || '결과보고서'} check={look} say={say} setSay={setSay} lists={listsOf(f, setF)}
+    <Bench exact="official" name="결과보고서" fileName={f.title || '결과보고서'} check={look} say={say} setSay={setSay} lists={listsOf(f, setF)}
       put={(p, v) => { if (p === 'school.name') setSchool(v); else setF(o => ({ ...o, [p]: v })) }}
       draw={on => <Doc f={f} stats={stats} school={school} on={on} sv={on && sv} />} />
   )

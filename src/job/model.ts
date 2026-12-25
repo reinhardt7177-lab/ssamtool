@@ -23,6 +23,7 @@ export const FIELDS: Record<string, { label: string; num?: boolean; free?: boole
   target: { label: '대상' }, count: { label: '참석 인원', num: true }, lecturer: { label: '강사 이름' }, hours: { label: '강의 시간', num: true }, rate: { label: '시간당 수당', num: true }, tax: { label: '세금' },
   reason: { label: '쓰는 까닭' }, vendor: { label: '납품 업체' }, got: { label: '검수일' },
   did: { label: '운영 내용' }, good: { label: '성과' }, next: { label: '개선할 점' },
+  aim: { label: '목적' }, rule: { label: '방침' }, safe: { label: '안전 관리' }, effect: { label: '기대 효과' }, course: { label: '일정', free: true }, // 일정은 한 줄에 '시간|활동|장소'
 }
 
 const DAYS = '일월화수목금토'

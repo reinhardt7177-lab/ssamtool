@@ -15,7 +15,7 @@ export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 
 // 종이의 그 자리로 가서 커서를 둔다 (at이 없으면 끝에)
 export function goTo(p: string, at?: number) {
-  const el = document.querySelector<HTMLElement>(`.bench [data-k="${p}"]`)
+  const el = document.querySelector<HTMLElement>(`:is(.bench, .big) [data-k="${p}"]`)
   if (!el) return
   const r = el.getBoundingClientRect()
   if (r.top < 90 || r.bottom > innerHeight - 90) el.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' })

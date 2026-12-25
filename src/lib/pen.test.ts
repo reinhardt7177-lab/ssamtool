@@ -29,7 +29,7 @@ assert.equal(mark(14), '거')
 assert.match(draftText({ to: '', title: '가', related: [], purpose: '합니다.', items: Array(15).fill('값'), more: [], attach: [] }), /거\. 값 {2}끝\.$/)
 
 // 협의록·결과보고서
-const m = { title: '협의회', date: '2026. 12. 24.(목) 15:00', place: '연구실', people: '5명', agenda: '안건', talk: '내용', decide: '제출: 12. 31.(목)까지', writer: '' }
+const m = { title: '협의회', date: '2026. 12. 24.(목) 15:00', place: '연구실', people: '5명', agenda: '안건', talk: '내용', decide: '제출: 12. 31.(목)까지', writer: '', appr: '', names: '' }
 assert.deepEqual(minutes(m, '가나초등학교'), [])
 assert.match(minutes({ ...m, decide: '제출: 12. 18.(금)까지' }, '가나초등학교')[0].text, /회의 날보다 앞/)
 assert.equal(minutes({ ...m, agenda: '' }, '○○초등학교').map(x => x.p).join(), 'agenda.0,school.name')

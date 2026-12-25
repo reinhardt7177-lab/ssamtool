@@ -1,11 +1,15 @@
+import { flushSync } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { S } from '../components/docStyle'
+import { Chip, X } from '../components/Bench'
+import { Cols, G } from '../components/official'
 import { Qr, SignWall } from '../components/SignQr'
 import { downloadBlob } from '../lib/files'
-import { htmlToHwpx } from '../lib/hwp'
+import { docToHwp } from '../lib/hwp'
+import { bare, goTo, items as linesOf, join, paperKeys, type Lists } from '../lib/paper'
 import { loadSchool, saveSchool } from '../lib/school'
 import { signLink } from '../lib/sign'
 import { TAX_NAME } from '../tools/allowance/calc'
+import { mark as ga } from '../tools/gongmunDraft/draft'
 import { parseItems, won } from '../tools/pumui/items'
 import { Edit } from './Edit'
 import { KINDS, SLIPS, docsOf, getter, missing, taxName, usedKeys, type C, type Doc, type SlipId } from './kinds'
@@ -14,9 +18,18 @@ import { useSigning } from './useSigning'
 
 const safe = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_')
 const eul = (w: string) => w + josa(w, '을', '를')
-const signCell = { ...S.cell, ...S.center, height: '30pt', padding: '2pt 4pt', verticalAlign: 'middle' as const }
-const mid = { ...S.cell, ...S.center, verticalAlign: 'middle' as const }
+const signCell = { ...G.mid, height: '40px', padding: '2px 5px' }
 
+// 화면 밖에 제 크기로 그려 모양 그대로 한글 파일로 만든다 (옆의 작은 서류는 줄여 놓은 것이라 바로 잴 수 없다)
+async function toHwp(sheet: Element) {
+  const box = document.createElement('div')
+  box.className = 'bx-print official'; box.append(...plain(sheet).childNodes)
+  document.body.append(box)
+  try {
+    await Promise.all([...box.querySelectorAll('img')].map(i => i.decode().catch(() => {})))
+    return await docToHwp(box, true)
+  } finally { box.remove() }
+}
 // 저장·복사용으로 서류 글만 남긴다: 형광펜 껍데기를 벗기고 화면 단추를 뺀다
 function plain(sheet: Element) {
   const doc = sheet.cloneNode(true) as HTMLElement
@@ -28,7 +41,7 @@ function plain(sheet: Element) {
 function plainText(sheet: Element) {
   return [...plain(sheet).querySelectorAll('p, tr')].map(el => el.tagName === 'TR'
     ? [...el.children].map(c => (c.textContent ?? '').trim()).join('\t')
-    : ' '.repeat(Math.round(parseFloat((el as HTMLElement).style.paddingLeft || '0') / 13) * 2) + (el.textContent ?? '').replace(/\u00a0/g, ' ').trimEnd()).join('\n')
+    : ' '.repeat((+((el as HTMLElement).dataset.i ?? 0)) * 2) + (el.textContent ?? '').replace(/\u00a0/g, ' ').trimEnd()).join('\n')
 }
 
 export function JobScreen({ id }: { id: string }) {
@@ -132,6 +145,12 @@ function Screen({ first }: { first: Job }) {
     return [...Array.from({ length: n }, (_, i) => ({ i, name: job.names[i] ?? '', e: by.get(job.names[i] ?? '') })), ...extra.map(e => ({ i: -1, name: e.name, e }))]
   }
 
+  // 지금 서류의 여러 줄 칸 (운영 내용, 목적, 일정 …). 한 줄이 문단 하나다
+  const now = getter(job, cur.id, school)
+  const lists: Lists = { get: k => linesOf(now(k)), edit: (k, fn) => { const a = linesOf(now(k)); fn(a); set(k, join(a)) } }
+  const addLine = (k: string, text = '') => { const n = lists.get(k).length; flushSync(() => lists.edit(k, a => { a.push(text) })); goTo(`${k}.${n}`) }
+  const calm = { onFocus: () => { setSlip(null); setFocus(null) } }
+
   // 서류를 그리는 도구. edit이면 고칠 수 있는 큰 서류, 아니면 작은 서류(저장도 이쪽 것으로 한다)
   const make = (doc: Doc, edit: boolean): C => {
     const get = getter(job, doc.id, school)
@@ -150,10 +169,35 @@ function Screen({ first }: { first: Job }) {
           : still(text, [k], a)
       },
       long: (k, ask) => {
-        const rows = get(k).split('\n').map(x => x.trim()).filter(Boolean)
-        return edit
-          ? <Edit className="long" multi value={get(k)} ask={ask} label={FIELDS[k].label} onChange={s => set(k, s)} onFocus={() => { setSlip(null); setFocus(null) }} />
-          : <>{(rows.length ? rows : ['']).map((r, i) => <p key={i} style={{ margin: '0 0 6pt', paddingLeft: '13pt' }}>{r ? <span data-k={k}>{r}</span> : <span className="f" data-k={k} data-ask={ask} />}</p>)}</>
+        const all = linesOf(get(k)), rows = edit ? all : all.map(x => x.trim()).filter(Boolean)
+        return <>{(rows.length ? rows : ['']).map((r, i) => <p key={i} data-i={1} className="bx-field" style={G.a}>{ga(i)}. {edit
+          ? <><Edit className="long" value={r} ask={ask} label={`${FIELDS[k].label} ${i + 1}번째 줄`} dataKey={`${k}.${i}`} {...calm} onChange={s => lists.edit(k, a => { a[i] = s })}
+              onPasteLines={t => { const got = t.split(/\r?\n/).map(bare).filter(Boolean); (document.activeElement as HTMLElement | null)?.blur(); lists.edit(k, a => { a.splice(a[i] ? i + 1 : i, a[i] ? 0 : 1, ...got) }) }} />
+              {rows.length > 1 && <span className="no-print"><X what={r} onClick={() => lists.edit(k, a => { a.splice(i, 1) })} /></span>}</>
+          : r ? <span data-k={k}>{r}</span> : <span className="f" data-k={k} data-ask={ask} />}</p>)}
+          {edit && <p className="job-line no-print"><Chip onClick={() => addLine(k)}>+ 줄</Chip></p>}</>
+      },
+      course: lead => {
+        const k = 'course', all = linesOf(get(k)).map(l => l.split('|')), rows = edit ? all : all.filter(r => r.some(x => x.trim()))
+        if (!rows.length) return edit && <p className="job-line no-print"><Chip onClick={() => addLine(k, '||')}>+ 일정표</Chip></p>
+        const put = (i: number, n: number, v: string) => lists.edit(k, a => { const r = (a[i] ?? '').split('|'); while (r.length < 3) r.push(''); r[n] = v.replace(/\|/g, '/'); a[i] = r.join('|') })
+        const paste = (i: number) => (t: string) => {
+          const got = t.split(/\r?\n/).filter(x => x.trim()).map(l => l.split('\t').slice(0, 3).map(x => x.trim().replace(/\|/g, '/')).join('|'))
+          ;(document.activeElement as HTMLElement | null)?.blur()
+          lists.edit(k, a => { const empty = !a[i]?.replace(/\|/g, '').trim(); a.splice(empty ? i : i + 1, empty ? 1 : 0, ...got) })
+        }
+        return <>
+          <p data-i={1} style={{ ...G.a, breakAfter: 'avoid' }}>{lead}</p>
+          <table style={G.table} className="job-course"><Cols w={[130, 0, 170]} /><tbody>
+            <tr>{['시간', '활동 내용', '장소'].map(h => <th key={h} style={G.head}>{h}</th>)}</tr>
+            {rows.map((r, i) => <tr key={i}>{['시간', '활동 내용', '장소'].map((h, n) => (
+              <td key={n} style={n === 1 ? G.td : G.mid}>{edit
+                ? <Edit className="who" value={r[n] ?? ''} ask={h} label={`일정 ${i + 1}번째 줄 ${h}`} dataKey={n ? undefined : `${k}.${i}`} {...calm} onChange={v => put(i, n, v)} onPasteLines={paste(i)} />
+                : <span data-k={k}>{r[n]}</span>}{edit && n === 2 && <span className="no-print"><X what={r[1] ?? ''} onClick={() => lists.edit(k, a => { a.splice(i, 1) })} /></span>}</td>
+            ))}</tr>)}
+          </tbody></table>
+          {edit && <p className="job-line no-print"><Chip onClick={() => addLine(k, '||')}>+ 줄</Chip></p>}
+        </>
       },
       pick: s => {
         const text = s === 'when' ? whenText(get('date'), get('from'), get('to')) : s === 'tax' ? taxName(get('tax')) : dayText(get(s))
@@ -167,7 +211,8 @@ function Screen({ first }: { first: Job }) {
           : still(text, SLIPS[s], ask)
       },
       calc: (text, deps) => still(text, deps, '자동 계산'),
-      table: checkOnly => {
+      table: part => {
+        const checkOnly = part === 'check', tools = edit && !part
         const rows = job.items.map((x, i) => ({ x, i })).filter(r => !checkOnly || r.x.check)
         const paste = (i: number) => (t: string) => {
           const got = parseItems(t).items.map(g => ({ ...BLANK, name: g.name, spec: g.spec, unit: g.unit, qty: String(g.qty), price: String(g.price) }))
@@ -176,36 +221,35 @@ function Screen({ first }: { first: Job }) {
           setItems(xs => { const next = [...xs]; next.splice(i, xs[i]?.name.trim() ? 0 : 1, ...got); return next })
         }
         return <>
-          <table style={S.table} className="job-items"><tbody>
-            <tr>{['품명', '규격', '수량', '단가(원)', '금액(원)'].map(h => <th key={h} style={S.head}>{h}</th>)}{edit && !checkOnly && <td className="tool no-print"><small>검수</small></td>}</tr>
+          <table style={G.table} className="job-items"><Cols w={[0, 120, 86, 104, 118]} /><tbody>
+            <tr>{['품명', '규격', '수량', '단가(원)', '금액(원)'].map(h => <th key={h} style={G.head}>{h}{tools && h === '금액(원)' && <span className="tool no-print"><small>검수</small></span>}</th>)}</tr>
             {rows.map(({ x, i }) => (
               <tr key={i}>
-                <td style={S.cell}>{cell(x.name, s => setItem(i, { name: s }), `${i + 1}번 품명`, '품명', paste(i))}</td>
-                <td style={{ ...S.cell, ...S.center }}>{cell(x.spec, s => setItem(i, { spec: s }), `${i + 1}번 규격`)}</td>
-                <td style={{ ...S.cell, ...S.right }}>{cell(showNum(x.qty), s => setItem(i, { qty: cleanNum(s) }), `${i + 1}번 수량`, '수량')}{cell(x.unit, s => setItem(i, { unit: s }), `${i + 1}번 단위`)}</td>
-                <td style={{ ...S.cell, ...S.right }}>{cell(showNum(x.price), s => setItem(i, { price: cleanNum(s) }), `${i + 1}번 단가`, '단가')}</td>
-                <td style={{ ...S.cell, ...S.right }}>{still(won(amount(x)), ['items'], '')}</td>
-                {edit && !checkOnly && (
-                  <td className="tool no-print">
+                <td style={G.td}>{cell(x.name, s => setItem(i, { name: s }), `${i + 1}번 품명`, '품명', paste(i))}</td>
+                <td style={G.mid}>{cell(x.spec, s => setItem(i, { spec: s }), `${i + 1}번 규격`)}</td>
+                <td style={G.mid}>{cell(showNum(x.qty), s => setItem(i, { qty: cleanNum(s) }), `${i + 1}번 수량`, '수량')}{cell(x.unit, s => setItem(i, { unit: s }), `${i + 1}번 단위`)}</td>
+                <td style={G.right}>{cell(showNum(x.price), s => setItem(i, { price: cleanNum(s) }), `${i + 1}번 단가`, '단가')}</td>
+                <td style={G.right}>{still(won(amount(x)), ['items'], '')}{tools && (
+                  <span className="tool no-print">
                     <input type="checkbox" checked={x.check} aria-label={`${x.name || `${i + 1}번 품목`} 검수조서에 넣기`} onChange={e => setItem(i, { check: e.target.checked })} />
                     <button type="button" aria-label={`${x.name || `${i + 1}번 품목`} 빼기`} onClick={() => setItems(xs => xs.filter((_, k) => k !== i))}>×</button>
-                  </td>
-                )}
+                  </span>
+                )}</td>
               </tr>
             ))}
-            <tr><th style={S.head} colSpan={4}>합계</th><td style={{ ...S.cell, ...S.right, fontWeight: 700 }}>{still(won(sumOf(rows.map(r => r.x))), ['items'], '')}</td></tr>
+            <tr><th style={{ ...G.head, borderStyle: 'solid', borderWidth: '1px' }} colSpan={4}>합계</th><td style={{ ...G.right, fontWeight: 700 }}>{still(won(sumOf(rows.map(r => r.x))), ['items'], '')}</td></tr>
           </tbody></table>
-          {edit && !checkOnly && <div className="job-add no-print"><button type="button" className="btn small" onClick={() => setItems(xs => [...xs, { ...BLANK }])}>품목 더하기</button><span>엑셀 표는 품명 칸에 붙이세요. 검수에 표시한 것만 검수조서에 들어가요.</span></div>}
+          {tools && <div className="job-add no-print"><button type="button" className="btn small" onClick={() => setItems(xs => [...xs, { ...BLANK }])}>품목 더하기</button><span>엑셀 표는 품명 칸에 붙이세요. 검수에 표시한 것만 검수조서에 들어가요.</span></div>}
           {edit && checkOnly && <div className="job-add no-print"><span>품의서에서 검수에 표시한 품목이에요.</span></div>}
         </>
       },
       people: () => (
-        <table style={S.table}><tbody>
-          <tr>{[['연번', '12%'], ['소속', '24%'], ['성명', '26%'], ['서명', undefined]].map(([h, w]) => <th key={h} style={{ ...S.head, width: w }}>{h}</th>)}</tr>
+        <table style={{ ...G.table, margin: '14px 0 0' }}><Cols w={[70, 160, 180, 0]} /><tbody>
+          <tr>{['연번', '소속', '성명', '서명'].map(h => <th key={h} style={G.head}>{h}</th>)}</tr>
           {rowsOf().map((r, i) => (
             <tr key={i}>
-              <td style={mid}>{i + 1}</td><td style={mid}>{r.e?.info?.['소속'] ?? ''}</td>
-              <td style={mid}>{edit && !live && r.i >= 0
+              <td style={G.mid}>{i + 1}</td><td style={G.mid}>{r.e?.info?.['소속'] ?? ''}</td>
+              <td style={G.mid}>{edit && !live && r.i >= 0
                 ? <Edit className={r.name ? 'who' : 'who none'} value={r.name} ask="이름 쓰기" label={`${i + 1}번 이름`} onFocus={() => { setFocus(null); setSlip(null) }}
                     onChange={s => { const n = [...job.names]; while (n.length <= i) n.push(''); n[i] = s.slice(0, 20); setNames(n) }}
                     onPasteLines={t => {
@@ -214,7 +258,7 @@ function Screen({ first }: { first: Job }) {
                       const n = [...job.names]; while (n.length < i) n.push(''); n.splice(i, 1, ...got); setNames(n.slice(0, 300))
                     }} />
                 : r.name}</td>
-              <td style={signCell}>{r.e && <img src={r.e.image} alt={`${r.name} 서명`} style={{ height: '24pt', width: 'auto', display: 'block', margin: '0 auto' }} />}</td>
+              <td style={signCell}>{r.e && <img src={r.e.image} alt={`${r.name} 서명`} style={{ height: '32px', width: 'auto', display: 'block', margin: '0 auto' }} />}</td>
             </tr>
           ))}
         </tbody></table>
@@ -222,13 +266,13 @@ function Screen({ first }: { first: Job }) {
     }
   }
 
-  // 640px로 그린 서류를 칸 폭에 맞게 키우고 줄인다
+  // A4(794px)로 그린 서류를 칸 폭에 맞게 키우고 줄인다
   useLayoutEffect(() => {
     const el = root.current!
     const fit = () => {
       const b = el.querySelector('.big .page')!.clientWidth, m = el.querySelector('.mini .page')?.clientWidth ?? 200
-      el.style.setProperty('--zb', innerWidth <= 860 ? '1' : String(b / 640))
-      el.style.setProperty('--zm', String(m / 640))
+      el.style.setProperty('--zb', innerWidth <= 860 ? '1' : String(b / 794))
+      el.style.setProperty('--zm', String(m / 794))
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -251,7 +295,7 @@ function Screen({ first }: { first: Job }) {
     setSaving(true); setMsg('한글 파일 만드는 중… (처음 한 번은 한글 엔진을 받아요)')
     try {
       const blobs: [string, Blob][] = []
-      for (const d of list) blobs.push([`${safe(`${head} ${d.name}`)}.hwpx`, await htmlToHwpx(`<div style="font-size:10.5pt">${plain(sheetOf(d)).innerHTML}</div>`)])
+      for (const d of list) blobs.push([`${safe(`${head} ${d.name}`)}.hwp`, await toHwp(sheetOf(d))])
       if (blobs.length === 1) downloadBlob(blobs[0][1], blobs[0][0])
       else {
         const zip = new (await import('jszip')).default()
@@ -302,7 +346,7 @@ function Screen({ first }: { first: Job }) {
               {signing.msg && <p className="wide" aria-live="polite">{signing.msg}</p>}
             </div>
           )}
-          <div className="page" key={cur.id}><article className="doc-sheet"><div style={S.doc}>{cur.body(make(cur, true))}</div></article></div>
+          <div className="page" key={cur.id}><article className="doc-sheet" onKeyDownCapture={e => paperKeys(e, lists)}><div style={G.doc}>{cur.body(make(cur, true))}</div></article></div>
           <div className="bar no-print">
             {docs.length > 1 && <button className="btn primary" disabled={saving} onClick={() => save(docs)}>{docs.length}장 모두 한글로 저장</button>}
             <button className="btn" disabled={saving} onClick={() => save([cur])}>이 서류만 저장</button>
@@ -339,7 +383,7 @@ function Screen({ first }: { first: Job }) {
             return (
               <div key={d.id} className="mini" data-id={d.id} role="button" tabIndex={0} aria-pressed={d.id === cur.id} aria-label={`${d.name}${n ? `, ${n}칸 남음` : ''}`}
                 onClick={e => { open(d.id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(d.id) } }}>
-                <div className="page" aria-hidden="true"><article className="doc-sheet" inert><div style={S.doc}>{d.body(make(d, false))}</div></article></div>
+                <div className="page" aria-hidden="true"><article className="doc-sheet" inert><div style={G.doc}>{d.body(make(d, false))}</div></article></div>
                 <div className="cap"><b>{d.name}</b>{n ? <span className="left">{n}칸 남음</span> : <span>{d.sign && job.signs.length ? `서명 ${job.signs.length}명` : '다 채움'}</span>}</div>
               </div>
             )

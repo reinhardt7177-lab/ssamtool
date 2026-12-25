@@ -2,7 +2,7 @@
 // 서류는 문단(p, 글만 든 div)과 표로만 짠다. 겹친 표와 flex는 다루지 않는다
 
 export interface Run { t?: string; br?: boolean; img?: number; w?: number; h?: number; nw?: number; nh?: number; font?: string; size?: number; bold?: boolean; color?: string; gap?: number; line?: boolean }
-export interface Para { runs: Run[]; align: 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFY'; lh: number; prev: number; left: number; indent: number; size: number; font: string }
+export interface Para { runs: Run[]; align: 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFY'; lh: number; prev: number; left: number; indent: number; size: number; font: string; keep?: boolean }
 export interface Side { style: string; w: number; color: string }
 export interface Box { x: number; y: number; cs: number; rs: number; w: number; h: number; bg: string | null; sides: Side[]; pad: number[]; valign: 'TOP' | 'CENTER' | 'BOTTOM'; paras: Para[] }
 export interface Table { w: number; h: number; rows: number; cols: number; prev: number; cells: Box[] }
@@ -43,7 +43,8 @@ export function readDoc(root: HTMLElement): { blocks: Block[]; pics: HTMLImageEl
       runs, prev, size: num(s.fontSize), font: face(s),
       align: ({ center: 'CENTER', right: 'RIGHT', justify: 'JUSTIFY' } as const)[s.textAlign as 'center'] ?? 'LEFT',
       lh: s.lineHeight === 'normal' ? 130 : Math.round(num(s.lineHeight) / num(s.fontSize) * 100),
-      left: cell ? 0 : num(s.paddingLeft) + num(s.marginLeft), indent: num(s.textIndent),
+      ...(s.breakAfter === 'avoid' && { keep: true }), // 제목이 표와 떨어져 앞쪽 끝에 남지 않게
+      left: cell ? 0 : num(s.paddingLeft) + num(s.marginLeft) + Math.min(0, num(s.textIndent)), indent: num(s.textIndent), // 한글의 내어쓰기는 첫 줄이 왼쪽 여백에서 시작한다
     }
   }
 
@@ -64,6 +65,18 @@ export function readDoc(root: HTMLElement): { blocks: Block[]; pics: HTMLImageEl
           paras: c.querySelector('p,div') ? (blocks(c, null) as Para[]) : [para(c, 0, true)],
         })
       }
+    })
+    // 맞닿은 선은 화면처럼 굵은 쪽이 이긴다. 표에 두른 선은 가장자리 칸이 받는다
+    const own = getComputedStyle(t), cols = Math.max(...used.map(r => r.length)), rows = t.rows.length
+    const outer = ['left', 'right', 'top', 'bottom'].map((d): Side => ({ style: own.getPropertyValue(`border-${d}-style`), w: num(own.getPropertyValue(`border-${d}-width`)), color: hex(own.getPropertyValue(`border-${d}-color`)) ?? '#000000' }))
+    const drawn = cells.map(c => c.sides)
+    if (own.borderCollapse === 'collapse') cells.forEach((c, n) => {
+      const edge = [c.x === 0, c.x + c.cs === cols, c.y === 0, c.y + c.rs === rows]
+      const near = (i: number) => cells.flatMap((o, m) => {
+        const row = o.y < c.y + c.rs && c.y < o.y + o.rs, col = o.x < c.x + c.cs && c.x < o.x + o.cs
+        return (i === 0 ? row && o.x + o.cs === c.x : i === 1 ? row && o.x === c.x + c.cs : i === 2 ? col && o.y + o.rs === c.y : col && o.y === c.y + c.rs) ? [drawn[m][i ^ 1]] : []
+      })
+      c.sides = drawn[n].map((s, i) => (edge[i] ? [outer[i]] : near(i)).reduce((a, b) => (b.w > a.w ? b : a), s))
     })
     return { w: u(o.width), h: u(o.height), rows: t.rows.length, cols: Math.max(...used.map(r => r.length)), prev, cells }
   }
@@ -94,28 +107,30 @@ const LANGS = ['hangul', 'latin', 'hanja', 'japanese', 'other', 'symbol', 'user'
 const all7 = (v: number) => LANGS.map(k => `${k}="${v}"`).join(' ')
 const LINES = [.1, .12, .15, .2, .25, .3, .4, .5, .6, .7, 1, 1.5, 2, 3, 4, 5] // 한글이 아는 선 굵기(mm)
 const thick = (px: number) => LINES.reduce((a, b) => (Math.abs(b - px * .2646) < Math.abs(a - px * .2646) ? b : a))
+const FINE = [.1, .12, .4, .5] // 공문서 양식의 1·2·3px
 const KIND: Record<string, string> = { dashed: 'DASH', dotted: 'DOT', double: 'DOUBLE_SLIM' }
 
 // 같은 모양은 한 번만 적고 번호를 돌려준다. 한글은 번호가 0부터 이어져야 읽는다
 const pool = () => { const list: string[] = []; return { list, id: (xml: string) => { const i = list.indexOf(xml); return i < 0 ? list.push(xml) - 1 : i } } }
 
+// official: 공문서 여백(위아래 25mm, 좌우 20mm)과 쪽 번호, 가는 선
 // header·section은 빈 문서의 것. 쪽 설정만 남기고 모양 목록과 본문을 새로 쓴다
-export function writeDoc(blocks: Block[], header: string, section: string): { header: string; section: string } {
+export function writeDoc(blocks: Block[], header: string, section: string, official = false): { header: string; section: string } {
   const fonts = pool(), chars = pool(), paras = pool(), fills = pool()
   let pid = 1, oid = 1
 
   const fill = (sides: Side[], bg: string | null) => fills.id(` threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/>${['left', 'right', 'top', 'bottom'].map((k, i) => {
     const b = sides[i], none = !b || b.style === 'none' || !b.w
-    return `<hh:${k}Border type="${none ? 'NONE' : KIND[b.style] ?? 'SOLID'}" width="${none ? .1 : thick(b.w)} mm" color="${none ? '#000000' : b.color}"/>`
+    return `<hh:${k}Border type="${none ? 'NONE' : KIND[b.style] ?? 'SOLID'}" width="${none ? .1 : official ? FINE[Math.round(b.w)] ?? thick(b.w) : thick(b.w)} mm" color="${none ? '#000000' : b.color}"/>`
   }).join('')}<hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/>${bg ? `<hc:fillBrush><hc:winBrush faceColor="${bg}" hatchColor="#000000" alpha="0"/></hc:fillBrush>` : ''}</hh:borderFill>`) + 1
   const char = (r: Run) => {
     const size = r.size ?? 13.33, color = r.color ?? '#000000'
     return chars.id(` height="${Math.round(u(size) / 10) * 10}" textColor="${color}" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="1"><hh:fontRef ${all7(fonts.id(r.font ?? '맑은 고딕'))}/><hh:ratio ${all7(100)}/><hh:spacing ${all7(Math.round((r.gap ?? 0) / size * 100))}/><hh:relSz ${all7(100)}/><hh:offset ${all7(0)}/>${r.bold ? '<hh:bold/>' : ''}<hh:underline type="${r.line ? 'BOTTOM' : 'NONE'}" shape="SOLID" color="${color}"/><hh:outline type="NONE"/><hh:shadow type="NONE" color="#B2B2B2" offsetX="10" offsetY="10"/></hh:charPr>`)
   }
-  type Shape = Pick<Para, 'align' | 'lh' | 'prev' | 'left' | 'indent'>
+  type Shape = Pick<Para, 'align' | 'lh' | 'prev' | 'left' | 'indent' | 'keep'>
   const shape = (p: Shape) => {
     const margin = (k: number) => `<hh:margin><hc:intent value="${u(p.indent) * k}" unit="HWPUNIT"/><hc:left value="${u(p.left) * k}" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/><hc:prev value="${u(p.prev) * k}" unit="HWPUNIT"/><hc:next value="0" unit="HWPUNIT"/></hh:margin><hh:lineSpacing type="PERCENT" value="${p.lh}" unit="HWPUNIT"/>`
-    return paras.id(` tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="0" suppressLineNumbers="0" checked="0"><hh:align horizontal="${p.align}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="BREAK_WORD" widowOrphan="0" keepWithNext="0" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/><hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">${margin(1)}</hp:case><hp:default>${margin(2)}</hp:default></hp:switch><hh:border borderFillIDRef="1" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`) // 새 한글용(hp:case)은 단위가 절반이다
+    return paras.id(` tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="0" suppressLineNumbers="0" checked="0"><hh:align horizontal="${p.align}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="BREAK_WORD" widowOrphan="0" keepWithNext="${p.keep ? 1 : 0}" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/><hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">${margin(1)}</hp:case><hp:default>${margin(2)}</hp:default></hp:switch><hh:border borderFillIDRef="1" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`) // 새 한글용(hp:case)은 단위가 절반이다
   }
   const put = (id: number, inner: string) => `<hp:p id="${pid++}" paraPrIDRef="${id}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${inner}</hp:p>`
   const run = (id: number, inner: string) => `<hp:run charPrIDRef="${id}">${inner}</hp:run>`
@@ -145,6 +160,9 @@ export function writeDoc(blocks: Block[], header: string, section: string): { he
     .replace(/<hh:paraHead [^>]*>/g, tag => tag.replace(/ charPrIDRef="\d+"/, ' charPrIDRef="4294967295"'))
   const root = section.match(/^[\s\S]*?<hs:sec[^>]*>/)?.[0], page = section.match(/<hp:secPr[\s\S]*?<\/hp:secPr>/)?.[0], col = section.match(/<hp:ctrl>\s*<hp:colPr[\s\S]*?<\/hp:ctrl>/)?.[0] ?? ''
   if (!root || !page) throw new Error('빈 한글 문서를 읽지 못했어요')
-  const setup = page.replace(/<hp:margin [^>]*\/>(?=\s*<\/hp:pagePr>)/, '<hp:margin header="0" footer="0" gutter="0" left="5102" right="5102" top="4252" bottom="4252"/>') // 인쇄와 같은 여백 (18mm, 15mm)
-  return { header, section: root + body.replace(/<hp:p [^>]*>/, tag => tag + run(0, setup + col)) + '</hs:sec>' }
+  const setup = page.replace(/<hp:margin [^>]*\/>(?=\s*<\/hp:pagePr>)/, official
+    ? '<hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="4252" bottom="4252"/>'
+    : '<hp:margin header="0" footer="0" gutter="0" left="5102" right="5102" top="4252" bottom="4252"/>') // 인쇄와 같은 여백 (18mm, 15mm)
+  const paging = official ? '<hp:ctrl><hp:pageNum pos="BOTTOM_CENTER" formatType="DIGIT" sideChar="-"/></hp:ctrl>' : ''
+  return { header, section: root + body.replace(/<hp:p [^>]*>/, tag => tag + run(0, setup + col + paging)) + '</hs:sec>' }
 }

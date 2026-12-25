@@ -17,6 +17,9 @@ assert.match(section, /left="5102"/)
 assert.deepEqual([...section.matchAll(/<hp:cellSz width="(\d+)"/g)].map(m => m[1]), ['1000', '2000'])
 assert.match(header, /face="HY헤드라인M"/)
 assert.match(header, /<hh:style id="3" paraPrIDRef="0" charPrIDRef="0"\/>/)
+// 공문서: 좌우 20mm 여백, 쪽 번호, 0.12mm 선
+const off = writeDoc([{ w: 1000, h: 1500, rows: 1, cols: 1, prev: 0, cells: [{ ...cell, x: 0, y: 0, w: 1000, paras: [para('일시')] }] }], HEAD, SEC, true)
+assert.match(off.section, /left="5669"/); assert.match(off.section, /<hp:pageNum /); assert.match(off.header, /width="0\.12 mm" color="#6B7686"/)
 // 쓰인 번호는 모두 목록에 있고, 목록의 번호는 이어진다
 for (const [tag, ref, from] of [['charPr', 'charPrIDRef', 0], ['paraPr', 'paraPrIDRef', 0], ['borderFill', 'borderFillIDRef', 1]] as const) {
   const ids = [...header.matchAll(new RegExp(`<hh:${tag} id="(\\d+)"`, 'g'))].map(m => +m[1])

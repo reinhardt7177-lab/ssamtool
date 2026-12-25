@@ -26,11 +26,13 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
   say: Say; setSay: (s: Say) => void
   page?: string; deal?: boolean; forms?: ReactNode; tray?: ReactNode
   onKey?: (e: KeyboardEvent) => void
-  exact?: boolean                          // 한글 파일을 화면 모양 그대로 만든다 (useExport)
+  exact?: boolean | 'official'             // 한글 파일을 화면 모양 그대로 만든다 (useExport). official은 공문서 여백과 쪽 번호까지
   copyText?: string                        // 있으면 모양 없이 글만 복사한다
 }) {
   const [marks, setMarks] = useState<Mark[]>(() => check(false))
   const [okay, setOkay] = useState<string[]>([]) // 그대로 두기로 한 빨간펜
+  const [wide, high] = exact === 'official' ? [170, 247] : [174, 267] // A4에서 여백을 뺀 크기(mm)
+  const off = exact === 'official' ? ' official' : ''
   const mid = useRef<HTMLDivElement>(null)
   const out = useRef<HTMLDivElement>(null) // 내보내는 글: 화면 밖에 그려 두고 인쇄·저장·복사에 쓴다
 
@@ -39,12 +41,12 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
   useEffect(() => {
     const run = () => {
       const el = out.current
-      setMarks(check(!!el && el.offsetHeight > el.offsetWidth / 174 * 267)) // A4에서 여백을 뺀 174×267mm
+      setMarks(check(!!el && el.offsetHeight > el.offsetWidth / wide * high))
     }
     const wait = window.setTimeout(run, lastPage.current === page ? 300 : 0)
     lastPage.current = page
     return () => clearTimeout(wait)
-  }, [check, page])
+  }, [check, page, wide, high])
   const list = marks.filter(m => !okay.includes(m.p + m.text))
 
   // 종이를 가운데 칸 너비에 맞춘다 (폰에서는 줄이지 않고 글을 다시 흘린다: bench.css)
@@ -92,7 +94,7 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
       <div className={`bench no-print${forms ? '' : ' solo'}`}>
         {forms}
         <section className="bx-mid" ref={mid}>
-          <article key={page} className={`bx-sheet${deal ? ' deal' : ''}`} aria-label={`${name} 종이`} onKeyDownCapture={e => { onKey?.(e); paperKeys(e, lists) }}>{draw(paper)}</article>
+          <article key={page} className={`bx-sheet${off}${deal ? ' deal' : ''}`} aria-label={`${name} 종이`} onKeyDownCapture={e => { onKey?.(e); paperKeys(e, lists) }}>{draw(paper)}</article>
         </section>
 
         <aside className="bx-rail">
@@ -112,7 +114,7 @@ export function Bench({ name, fileName, draw, check, put, lists, say, setSay, pa
           <button className="main" onClick={() => print()}>인쇄 · PDF</button>
         </div>
       </div>
-      <div className="bx-print" ref={out} aria-hidden="true">{draw()}</div>
+      <div className={`bx-print${off}`} ref={out} aria-hidden="true">{draw()}</div>
     </>
   )
 }

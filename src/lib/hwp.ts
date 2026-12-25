@@ -156,14 +156,14 @@ export async function htmlToHwpx(html: string): Promise<Blob> {
 }
 
 // 화면에 그려 둔 서류를 잰 모양 그대로 한글 파일(hwp)로 만든다. hwp로 주는 까닭: 한글 2018은 hwpx에서 색칠한 칸의 글 뒤를 희거나 검게 칠한다
-export async function docToHwp(el: HTMLElement): Promise<Blob> {
+export async function docToHwp(el: HTMLElement, official = false): Promise<Blob> {
   const { HwpDocument } = await rhwp()
   const { blocks, pics } = readDoc(el)
   const blank = HwpDocument.createEmpty()
   let shell: Uint8Array
   try { blank.createBlankDocument(); shell = blank.exportHwpx() } finally { blank.free() }
   const zip = await (await import('jszip')).default.loadAsync(shell), H = 'Contents/header.xml', S = 'Contents/section0.xml', M = 'Contents/content.hpf'
-  const made = writeDoc(blocks, await zip.file(H)!.async('string'), await zip.file(S)!.async('string'))
+  const made = writeDoc(blocks, await zip.file(H)!.async('string'), await zip.file(S)!.async('string'), official)
   const flat = { createFolders: false } // 폴더 항목이 끼면 한글 엔진이 그림을 못 찾는다
   zip.file(H, made.header, flat); zip.file(S, made.section, flat)
   const items = await Promise.all(pics.map(async (img, i) => {
