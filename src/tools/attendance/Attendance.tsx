@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { S } from '../../components/docStyle'
+import { Grid, Paper } from '../../components/official'
 import { CopyChip, PickFiles, SayLine, useDrop, useExport, type Say } from '../../components/Rail'
 import { readTable, TABLES, Tip, usePaste } from '../../components/Read'
 import { josa } from '../../job/model'
@@ -122,17 +122,12 @@ export function Attendance() {
         <Tip />
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{title}</div>
-        <table style={S.table}><tbody>
-          <tr>{['구분', ...REASONS, '계'].map(h => <th key={h} style={S.head}>{h}</th>)}</tr>
-          {KINDS.map(k => { const a = REASONS.map(r => sum(recs.filter(x => x.kind === k && x.reason === r))); return <tr key={k}><th style={S.head}>{k}({unit(k)})</th>{[...a, a.reduce((x, y) => x + y, 0)].map((n, i) => <td key={i} style={{ ...S.cell, ...S.right }}>{n}</td>)}</tr> })}
-        </tbody></table>
-        <table style={S.table}><tbody>
-          <tr>{['번호', '이름', ...KINDS].map(h => <th key={h} style={{ ...S.head, whiteSpace: 'nowrap' }}>{h}</th>)}<th style={{ ...S.head, width: '50%' }}>기록</th></tr>
-          {people.map(p => <tr key={p.key}><td style={{ ...S.cell, ...S.center }}>{p.no}</td><td style={{ ...S.cell, ...S.center, whiteSpace: 'nowrap' }}>{nameOf(p)}</td>{KINDS.map(k => <td key={k} style={{ ...S.cell, ...S.center }}>{sum(p.recs.filter(r => r.kind === k)) || ''}</td>)}<td style={S.cell}>{lineOf(p.recs)}</td></tr>)}
-        </tbody></table>
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={title}>
+        <Grid w={[120, ...REASONS.map(() => 0), 0]} head={['구분', ...REASONS, '계']} al={'c'.repeat(REASONS.length + 2)}
+          rows={KINDS.map(k => { const a = REASONS.map(r => sum(recs.filter(x => x.kind === k && x.reason === r))); return [`${k}(${unit(k)})`, ...a, a.reduce((x, y) => x + y, 0)] })} />
+        <Grid w={[44, 76, ...KINDS.map(() => 44), 0]} head={['번호', '이름', ...KINDS, '기록']} al={`cc${'c'.repeat(KINDS.length)}l`} size={14}
+          rows={people.map(p => [p.no, nameOf(p), ...KINDS.map(k => sum(p.recs.filter(r => r.kind === k)) || ''), lineOf(p.recs)])} />
+      </Paper></div>
     </>
   )
 }

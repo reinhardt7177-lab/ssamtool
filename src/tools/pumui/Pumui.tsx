@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
+import { G, Grid, Paper } from '../../components/official'
 import { Ledger } from '../../components/Ledger'
-import { CopyChip, PenNote, penToDock, PickFiles, safe, SayLine, seeNote, Tape, useDrop, type Pen, type Say } from '../../components/Rail'
+import { CopyChip, PenNote, penToDock, PickFiles, safe, SayLine, seeNote, Tape, useDrop, useExport, type Pen, type Say } from '../../components/Rail'
 import { Edit } from '../../job/Edit'
 import { downloadBlob } from '../../lib/files'
-import { htmlToHwpx, hwpText } from '../../lib/hwp'
+import { hwpText } from '../../lib/hwp'
 import { calc } from '../../lib/num'
 import { goTo } from '../../lib/paper'
 import { useSaved } from '../../lib/saved'
@@ -13,18 +14,6 @@ import { amountOf, basisLine, ITEM_COLS, itemsFromQuote, moneyText, parseItems, 
 import '../../ledger.css'
 
 const EMPTY: Item = { name: '', spec: '', unit: '개', qty: 1, price: 0 }
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const TD = 'border:1px solid #000;padding:3pt 5pt'
-
-// 품의 제목·본문 뒤에 붙임(물품 구입 내역) 표를 이어 붙인 한글 문서용 HTML
-function pumuiHtml(title: string, body: string, items: Item[], total: number) {
-  const lines = body.split('\n').map(l => `<p>${esc(l).replace(/^ +/, m => '&nbsp;'.repeat(m.length * 2)) || '&nbsp;'}</p>`).join('')
-  const rows = items.map(i => `<tr><td style="${TD}">${esc(i.name)}</td><td style="${TD}">${esc(i.spec)}</td><td style="${TD};text-align:center">${esc(i.unit)}</td><td style="${TD};text-align:right">${won(i.qty)}</td><td style="${TD};text-align:right">${won(i.price)}</td><td style="${TD};text-align:right">${won(amountOf(i))}</td></tr>`).join('')
-  const head = ['품명', '규격', '단위', '수량', '단가(원)', '금액(원)'].map(h => `<td style="${TD};text-align:center;font-weight:bold;background:#eee">${h}</td>`).join('')
-  return `<p style="font-size:15pt;font-weight:bold">${esc(title)}</p>${lines}<p>&nbsp;</p><p style="font-weight:bold">[붙임] 물품 구입 내역</p>`
-    + `<table style="border-collapse:collapse;width:100%"><tr>${head}</tr>${rows}<tr><td style="${TD};text-align:center;font-weight:bold" colspan="5">합계</td><td style="${TD};text-align:right;font-weight:bold">${won(total)}</td></tr></table>`
-}
-
 export function Pumui() {
   const [items, setItems] = useSaved<Item[]>('pumui/items', SAMPLE_ITEMS)
   const [isSample, setIsSample] = useSaved('pumui/isSample', true)
@@ -33,6 +22,8 @@ export function Pumui() {
   const [okay, setOkay] = useState<string[]>([])
   const [quote, setQuote] = useState<number | null>(null)          // 견적서에서 읽은 줄이 시작하는 곳
   const [say, setSay] = useState<Say>('')
+
+  const out = useRef<HTMLDivElement>(null)
 
   const total = items.reduce((s, i) => s + amountOf(i), 0)
   const budgetN = calc(budget), left = budgetN - total
@@ -72,11 +63,7 @@ export function Pumui() {
     return <Edit value={value} ask={ask} label={ask} dataKey={k} onChange={v => setMeta(m => ({ ...m, [k]: v }))} className={`bx-e${n ? ' pen' : ''}`} style={n ? { '--n': `"${n}"` } as React.CSSProperties : undefined} />
   }
 
-  const saveHwpx = async () => {
-    setSay('한글 파일 만드는 중… (처음 한 번은 한글 엔진을 받아요)')
-    try { downloadBlob(await htmlToHwpx(pumuiHtml(title, text.body, items, total)), `${safe(title)}.hwpx`); setSay('한글 파일로 저장했어요.') }
-    catch (e) { setSay(`한글 파일을 만들지 못했어요: ${(e as Error).message ?? e}`) }
-  }
+  const { saveHwpx } = useExport(out, title, setSay)
   const saveXlsx = () => {
     const ws = XLSX.utils.aoa_to_sheet([['품명', '규격', '단위', '수량', '단가', '금액'], ...items.map(i => [i.name, i.spec, i.unit, i.qty, i.price, amountOf(i)]), ['합계', '', '', '', '', total]])
     ws['!cols'] = [{ wch: 22 }, { wch: 22 }, { wch: 6 }, { wch: 6 }, { wch: 10 }, { wch: 12 }]
@@ -88,7 +75,8 @@ export function Pumui() {
   const clear = () => { const was = items, s = isSample; setRows([]); setQuote(null); setSay({ text: '품목을 모두 비웠어요.', undo: () => { setItems(was); setIsSample(s) } }) }
 
   return (
-    <div className="bench solo">
+    <>
+    <div className="bench solo no-print">
       <section className="book">
         <div className="bk-top"><div className="bk-title">{slot('title', '품의 제목', title)}</div><CopyChip name="제목" text={text.title} setSay={setSay} /></div>
         <div className="bk-bar"><h2>물품 구입 내역{isSample && <small>예시예요. 고쳐 쓰거나 표를 붙여넣으세요</small>}</h2>
@@ -134,5 +122,13 @@ export function Pumui() {
         <button className="main" onClick={saveHwpx}>한글로 저장</button>
       </div>
     </div>
+
+    <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={title}>
+      {text.body.split('\n').map((l, i) => <p key={i} style={l.startsWith('  ') ? G.a : G.in}>{l.trim().replace(/ {2}/g, '\u00a0 ') || '\u00a0'}</p>)}
+      <p style={{ ...G.h, marginTop: '30px' }}>[붙임] 물품 구입 내역</p>
+      <Grid w={[0, 130, 52, 56, 88, 100]} head={['품명', '규격', '단위', '수량', '단가(원)', '금액(원)']} al="lccrrr" span={5} foot={['합계', won(total)]}
+        rows={items.map(i => [i.name, i.spec, i.unit, won(i.qty), won(i.price), won(amountOf(i))])} />
+    </Paper></div>
+    </>
   )
 }

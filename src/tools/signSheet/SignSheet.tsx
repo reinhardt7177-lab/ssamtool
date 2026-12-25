@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent as ReactKey } from 'react'
-import { S } from '../../components/docStyle'
+import { InfoTable, G, Grid, Paper } from '../../components/official'
 import { PickFiles, SayLine, useDrop, useExport, type Say } from '../../components/Rail'
 import { isTable, usePasteAll } from '../../components/Read'
 import { Qr, SignWall } from '../../components/SignQr'
@@ -241,9 +241,8 @@ export function SignSheet() {
 
   // 내보내는 서류. 명단도 서명도 없으면 손으로 쓰는 빈 줄을 넣는다
   const lines: Row[] = names.length + extra.length ? [...names.map((n, i) => ({ i, e: by.get(n) })), ...extra.map(e => ({ e }))] : Array.from({ length: two ? 12 : 15 }, () => ({}))
-  const mid = { ...S.cell, ...S.center, verticalAlign: 'middle' as const }, box = { ...mid, height: '30pt', padding: '2pt 4pt' }
   const who = (x?: Row) => (x?.i !== undefined ? names[x.i] : x?.e?.name) ?? ''
-  const ink = (x?: Row) => x?.e && <img src={x.e.image} alt={`${x.e.name} 서명`} style={{ height: '24pt', width: 'auto', display: 'block', margin: '0 auto' }} />
+  const ink = (x?: Row) => x?.e && <img src={x.e.image} alt={`${x.e.name} 서명`} style={{ height: '32px', width: 'auto', display: 'block', margin: '0 auto' }} />
 
   return (
     <>
@@ -302,21 +301,14 @@ export function SignSheet() {
         {big && live && <SignWall title={s.title} link={link} entries={s.entries} total={names.length} onClose={closeBig} />}
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{heading}</div>
-        <table style={S.table}><tbody>
-          {!two && <tr><th style={{ ...S.head, width: '16%' }}>{s.tpl === 'edu' ? '교육명' : '제목'}</th><td style={S.cell} colSpan={3}>{s.title}</td></tr>}
-          <tr><th style={{ ...S.head, width: '16%' }}>일시</th><td style={S.cell}>{s.date}</td><th style={{ ...S.head, width: '16%' }}>장소</th><td style={S.cell}>{s.place}</td></tr>
-        </tbody></table>
-        {two ? <table style={S.table}><tbody>
-          <tr>{['성명', '서명', '성명', '서명'].map((h, i) => <th key={i} style={{ ...S.head, width: i % 2 ? '32%' : '18%' }}>{h}</th>)}</tr>
-          {Array.from({ length: Math.ceil(lines.length / 2) }, (_, r) => <tr key={r}>{[lines[r * 2], lines[r * 2 + 1]].map((x, k) => [<td key={`a${k}`} style={mid}>{who(x)}</td>, <td key={`b${k}`} style={box}>{ink(x)}</td>])}</tr>)}
-        </tbody></table> : <table style={S.table}><tbody>
-          <tr><th style={{ ...S.head, width: '9%' }}>연번</th>{fields.map(f => <th key={f} style={S.head}>{f}</th>)}<th style={{ ...S.head, width: '18%' }}>성명</th><th style={{ ...S.head, width: '24%' }}>서명</th></tr>
-          {lines.map((x, r) => <tr key={r}><td style={mid}>{r + 1}</td>{fields.map(f => <td key={f} style={mid}>{x.e?.info[f] ?? ''}</td>)}<td style={mid}>{who(x)}</td><td style={box}>{ink(x)}</td></tr>)}
-        </tbody></table>}
-        <div style={{ ...S.center, fontSize: '14pt', fontWeight: 700, marginTop: '14pt' }}>{loadSchool().name}</div>
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={heading}>
+        <InfoTable rows={[...(two ? [] : [[s.tpl === 'edu' ? '교육명' : '제목', s.title] as [string, string]]), ['일시', s.date, '장소', s.place]]} />
+        {two ? <Grid w={[44, 112, 0, 44, 112, 0]} head={['순', '성명', '서명', '순', '성명', '서명']} al="cccccc" high={40}
+          rows={Array.from({ length: Math.ceil(lines.length / 2) }, (_, r) => [r, r + Math.ceil(lines.length / 2)].flatMap(k => [lines[k] ? k + 1 : '', who(lines[k]), ink(lines[k])]))} />
+          : <Grid w={[48, ...fields.map(() => 0), 110, 140]} head={['연번', ...fields, '성명', '서명']} al={'c'.repeat(fields.length + 3)} high={40}
+            rows={lines.map((x, r) => [r + 1, ...fields.map(f => x.e?.info[f] ?? ''), who(x), ink(x)])} />}
+        <p style={G.school}>{loadSchool().name}</p>
+      </Paper></div>
     </>
   )
 }

@@ -58,3 +58,14 @@
 .book .sig .bx-e.pen::after { right: auto; left: -9px; top: -11px }
 .bk tfoot td { white-space: nowrap }
 @media (min-width: 701px) and (max-width: 900px) { .bk tfoot td { font-size: 15px; padding: 0 8px } }
+/* 품의·검수·수당 장부도 공문서 양식의 글꼴·선·회색 머리칸으로. 번호와 빼기 칸은 표 밖에 둔다 */
+.doc-t, .bk td, .bk th, .bk-title, .facts { font-family: "함초롬바탕", "HCR Batang", "Batang", serif; color: #000 } .bk :is(input, select) { font-family: inherit }
+.facts { border: 2px solid #000; background: #000; gap: 1px } .facts dt { background: #d9d9d9; color: #000; font-weight: 700; font-size: 15px; text-align: center; padding: 8px 16px } .facts dd { background: #fff; padding: 8px 12px }
+@media (min-width: 701px) {
+  .bk th:not(:first-child, :last-child) { background: #d9d9d9; color: #000; text-align: center; font-weight: 700; font-size: 14.5px; border: 1px solid #000; border-top-width: 2px; border-bottom: 3px double #000 } .bk th:is(:first-child, :last-child) { border: 0 }
+  .bk tbody td:not(.i, .del) { border: 1px solid #000 } .bk tbody td:is(.i, .del) { border: 0 }
+  .bk :is(th, tbody td):nth-child(2) { border-left-width: 2px } .bk :is(th, tbody td):nth-last-child(2) { border-right-width: 2px }
+  .bk tr.new td:not(.i, .del) { border-inline-color: transparent; border-bottom: 1px dashed #a99f8b }
+  .bk tfoot td:not(:first-child, :last-child) { border: 1px solid #000; border-block-width: 2px } .bk tfoot td:is(:first-child, :last-child) { border: 0 } .bk tfoot td:nth-child(2) { border-left-width: 2px; background: #d9d9d9; text-align: center } .bk tfoot td:nth-last-child(2) { border-right-width: 2px }
+}
+@media (min-width: 901px) { .bk { width: calc(100% + 74px); margin: 0 -38px 0 -36px } } /* 번호와 빼기 칸을 종이 여백에 두어 표의 양 끝을 맞춘다 */

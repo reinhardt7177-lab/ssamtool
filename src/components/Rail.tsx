@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { downloadBlob } from '../lib/files'
-import { docToHwp, htmlToHwpx } from '../lib/hwp'
+import { docToHwp } from '../lib/hwp'
 import { still } from '../lib/paper'
 
 export type Say = string | { text: string; undo: () => void }
@@ -38,12 +38,11 @@ export const penToDock = (n: number) => ({ className: `n${n ? '' : ' ok'}`, chil
 export const seeNote = () => document.querySelector('.bx-note')?.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' })
 
 // 화면 밖에 그려 둔 서류(out)를 한글 파일로 저장하거나 복사한다. exact: 색·글꼴까지 화면 모양 그대로 (표와 문단으로만 짠 서류)
-export function useExport(out: RefObject<HTMLDivElement | null>, fileName: string, setSay: (s: Say) => void, copyText?: string, exact: boolean | 'official' = false) {
+export function useExport(out: RefObject<HTMLDivElement | null>, fileName: string, setSay: (s: Say) => void, copyText?: string, exact: boolean | 'official' = 'official') {
   const saveHwpx = async () => {
     setSay('한글 파일 만드는 중… (처음 한 번은 한글 엔진을 받아요)')
     try {
-      if (exact) downloadBlob(await docToHwp(out.current!, exact === 'official'), `${safe(fileName)}.hwp`)
-      else downloadBlob(await htmlToHwpx(out.current!.innerHTML), `${safe(fileName)}.hwpx`)
+      downloadBlob(await docToHwp(out.current!, exact === 'official'), `${safe(fileName)}.hwp`)
       setSay('한글 파일로 저장했어요.')
     } catch (e) { setSay(`한글 파일을 만들지 못했어요: ${(e as Error).message ?? e}`) }
   }

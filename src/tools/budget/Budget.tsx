@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import * as XLSX from 'xlsx'
-import { S } from '../../components/docStyle'
+import { Grid, Paper } from '../../components/official'
 import { PenNote, penToDock, PickFiles, SayLine, seeNote, Tape, useDrop, useExport, type Pen, type Say } from '../../components/Rail'
 import { readTable, TABLES, Tip, usePaste } from '../../components/Read'
 import { josa } from '../../job/model'
@@ -140,19 +140,14 @@ export function Budget() {
         <Tip />
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{title}</div>
-        <p style={S.right}>기준일: {day.split('-').map(Number).join('. ')}.</p>
-        <p>{lead}</p>
-        <table style={S.table}><tbody>
-          <tr>{['사업', '예산액(원)', '집행액(원)', '잔액(원)', '집행률', ...(P ? ['앞으로 쓸 돈(원)'] : []), '비고'].map(h => <th key={h} style={S.head}>{h}</th>)}</tr>
-          {rows.map(r => (
-            <tr key={r.name}><td style={S.cell}>{r.name}</td>{[won(r.budget), won(r.spent), won(r.budget - r.spent), `${rate(r).toFixed(1)}%`, ...(P ? [won(plan(r))] : [])].map((v, i) => <td key={i} style={{ ...S.cell, ...S.right }}>{v}</td>)}
-              <td style={{ ...S.cell, ...S.center }}>{r.spent > r.budget ? '예산 초과' : late.includes(r) ? '집행 늦음' : ''}</td></tr>
-          ))}
-          <tr><th style={S.head}>합계</th>{[won(B), won(U), won(B - U), `${all.toFixed(1)}%`, ...(P ? [won(P)] : [])].map((v, i) => <td key={i} style={{ ...S.cell, ...S.right, fontWeight: 700 }}>{v}</td>)}<td style={S.cell} /></tr>
-        </tbody></table>
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={title}>
+        <p style={{ margin: '0 0 6px', textAlign: 'right' }}>기준일: {day.split('-').map(Number).join('. ')}.</p>
+        <p style={{ margin: 0 }}>회계연도 경과 {Math.round(pace.at)}%, 예산 집행률 {Math.round(all)}%</p>
+        <p style={{ margin: '0 0 -8px', textAlign: 'right', fontSize: '14px' }}>(단위: 원)</p>
+        <Grid w={[0, 88, 88, 88, 66, ...(P ? [88] : []), 80]} head={['사업', '예산액', '집행액', '잔액', '집행률', ...(P ? ['쓸 예정'] : []), '비고']} al={P ? 'lrrrrrc' : 'lrrrrc'} size={13.3}
+          rows={rows.map(r => [r.name, won(r.budget), won(r.spent), won(r.budget - r.spent), `${rate(r).toFixed(1)}%`, ...(P ? [won(plan(r))] : []), r.spent > r.budget ? '예산 초과' : late.includes(r) ? '집행 늦음' : ''])}
+          foot={['합계', won(B), won(U), won(B - U), `${all.toFixed(1)}%`, ...(P ? [won(P)] : []), '']} />
+      </Paper></div>
     </>
   )
 }

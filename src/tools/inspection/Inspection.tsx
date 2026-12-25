@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { S } from '../../components/docStyle'
+import { InfoTable, G, Grid, Paper } from '../../components/official'
 import { Ledger } from '../../components/Ledger'
 import { PageDesk } from '../../components/PageDesk'
 import { PenNote, penToDock, PickFiles, safe, SayLine, seeNote, Tape, useDrop, useExport, type Pen, type Say } from '../../components/Rail'
@@ -66,7 +66,7 @@ export function Inspection() {
       <div className="bench solo no-print">
         <div className="bx-mid">
           <section className="book">
-            <div className="bk-top"><div className="bk-title">검수조서</div></div>
+            <div className="bk-top"><div className="bk-title" style={{ textAlign: 'center' }}>검 수 조 서</div></div>
             <dl className="facts">
               <dt>건명</dt><dd>{slot('title', '건명')}</dd><dt>납품 업체</dt><dd>{slot('vendor', '납품 업체')}</dd>
               <dt>납품일</dt><dd>{slot('delivered', '2026. 11. 10.')}</dd><dt>검수일</dt><dd>{slot('checked', '2026. 11. 10.')}</dd>
@@ -108,27 +108,16 @@ export function Inspection() {
         </div>
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>검 수 조 서</div>
-        <table style={S.table}><tbody>
-          <tr><th style={{ ...S.head, width: '18%' }}>건명</th><td style={S.cell} colSpan={3}>{f.title}</td></tr>
-          <tr><th style={S.head}>납품 업체</th><td style={S.cell}>{f.vendor}</td><th style={{ ...S.head, width: '18%' }}>금액</th><td style={S.cell}>{moneyText(total)}</td></tr>
-          <tr><th style={S.head}>납품일</th><td style={S.cell}>{f.delivered}</td><th style={S.head}>검수일</th><td style={S.cell}>{f.checked}</td></tr>
-        </tbody></table>
-        <table style={S.table}><tbody>
-          <tr>{['품명', '규격', '단위', '수량', '단가', '금액'].map(h => <th key={h} style={S.head}>{h}</th>)}</tr>
-          {rows.map((i, k) => (
-            <tr key={k}><td style={S.cell}>{i.name}</td><td style={S.cell}>{i.spec}</td><td style={{ ...S.cell, ...S.center }}>{i.unit}</td>
-              <td style={{ ...S.cell, ...S.right }}>{won(i.qty)}</td><td style={{ ...S.cell, ...S.right }}>{won(i.price)}</td><td style={{ ...S.cell, ...S.right }}>{won(amountOf(i))}</td></tr>
-          ))}
-          <tr><th style={S.head} colSpan={5}>합계</th><td style={{ ...S.cell, ...S.right, fontWeight: 700 }}>{won(total)}</td></tr>
-        </tbody></table>
-        <p>위 물품을 검수한 결과 규격·수량·품질에 이상이 없음을 확인합니다.</p>
-        <p style={S.right}>{f.checked}</p>
-        <p style={S.right}>검수자: {f.inspector} (인)</p>
-        <p style={S.right}>입회자: {f.witness} (인)</p>
-        <p style={{ ...S.center, fontWeight: 700, fontSize: '13pt', marginTop: '14pt' }}>{school}장 귀하</p>
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title="검 수 조 서">
+        <InfoTable rows={[['건명', f.title], ['납품 업체', f.vendor], ['금액', moneyText(total)], ['납품일', f.delivered, '검수일', f.checked]]} />
+        <Grid w={[0, 130, 52, 56, 88, 100]} head={['품명', '규격', '단위', '수량', '단가(원)', '금액(원)']} al="lccrrr" span={5} foot={['합계', won(total)]}
+          rows={rows.map(i => [i.name, i.spec, i.unit, won(i.qty), won(i.price), won(amountOf(i))])} />
+        <p style={{ margin: '20px 0 0' }}>위 물품을 검수한 결과 규격·수량·품질에 이상이 없음을 확인합니다.</p>
+        <p style={{ margin: '24px 0 12px', textAlign: 'center' }}>{f.checked}</p>
+        <p style={{ margin: 0, textAlign: 'right' }}>검수자: {f.inspector} (인)</p>
+        <p style={{ margin: 0, textAlign: 'right' }}>입회자: {f.witness} (인)</p>
+        <p style={G.school}>{school}장 귀하</p>
+      </Paper></div>
     </>
   )
 }

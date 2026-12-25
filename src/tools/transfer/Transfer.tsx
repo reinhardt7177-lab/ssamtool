@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { S } from '../../components/docStyle'
+import { Grid, Lines, Paper } from '../../components/official'
 import { SayLine, seeNote, useExport, type Say } from '../../components/Rail'
 import { Edit } from '../../job/Edit'
 import { bd } from '../../lib/bd'
@@ -90,15 +90,11 @@ export function Transfer() {
         <div className="bx-dock"><button className={`n${due.length ? '' : ' ok'}`} onClick={seeNote}>{due.length ? `오늘까지 ${due.length}개` : '급한 일 없음'}</button><button className="main" onClick={() => print()}>인쇄</button></div>
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{title}</div>
-        <div style={{ marginBottom: '6pt' }}>{p.kind === 'in' ? '전입일' : '전출일'}: {fmt(p.date)}</div>
-        <table style={S.table}><tbody>
-          <tr>{['확인', '날짜', '할 일', '담당'].map((h, i) => <th key={h} style={{ ...S.head, width: ['9%', '18%', '49%', '24%'][i] }}>{h}</th>)}</tr>
-          {legs.flatMap(l => l.tasks.map(t => <tr key={t.id}><td style={{ ...S.cell, ...S.center }}>{t.ok ? '☑' : '☐'}</td><td style={{ ...S.cell, whiteSpace: 'nowrap' }}>{md(l.date)}</td><td style={S.cell}>{t.text}</td><td style={S.cell}>{t.by}</td></tr>))}
-        </tbody></table>
-        {b.memo.trim() && b.memo.split('\n').map((m, i) => <div key={i}>{m || '　'}</div>)}
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={title}>
+        <p style={{ margin: 0, textAlign: 'right' }}>{p.kind === 'in' ? '전입일' : '전출일'}: {fmt(p.date)}</p>
+        <Grid w={[92, 0, 120, 52]} head={['날짜', '할 일', '담당', '확인']} al="clcc" rows={legs.flatMap(l => l.tasks.map(t => [md(l.date), t.text, t.by, t.ok ? '○' : '']))} />
+        {b.memo.trim() && <div style={{ marginTop: '14px' }}><Lines text={b.memo} /></div>}
+      </Paper></div>
     </>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { S } from '../../components/docStyle'
+import { Grid, Paper } from '../../components/official'
 import { PickFiles, safe, SayLine, seeNote, useDrop, useExport, type Say } from '../../components/Rail'
 import { readTable, TABLES, Tip, usePaste } from '../../components/Read'
 import { Edit } from '../../job/Edit'
@@ -144,18 +144,12 @@ export function SafetyHours() {
         <Tip />
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{title}</div>
-        <table style={S.table}><tbody>
-          <tr>{['영역', '목표 차시', '실시 차시', '남은 차시'].map(h => <th key={h} style={S.head}>{h}</th>)}</tr>
-          {AREAS.map(a => <tr key={a.id}><td style={S.cell}>{a.name}</td>{[target(a.id), done[a.id], Math.max(0, nice(target(a.id) - done[a.id]))].map((n, i) => <td key={i} style={{ ...S.cell, ...S.center }}>{n}</td>)}</tr>)}
-          <tr><th style={S.head}>합계</th>{[A, D, left].map((n, i) => <td key={i} style={{ ...S.cell, ...S.center, fontWeight: 700 }}>{n}</td>)}</tr>
-        </tbody></table>
-        <table style={S.table}><tbody>
-          <tr>{['날짜', '영역', '주제', '차시', '운영 방법'].map(h => <th key={h} style={S.head}>{h}</th>)}</tr>
-          {s.records.map(r => <tr key={r.id}><td style={{ ...S.cell, whiteSpace: 'nowrap' }}>{r.date.split('-').map(Number).join('. ')}.</td><td style={S.cell}>{AREAS.find(a => a.id === r.area)?.name}</td><td style={S.cell}>{r.topic}</td><td style={{ ...S.cell, ...S.center }}>{r.hours}</td><td style={S.cell}>{r.via}</td></tr>)}
-        </tbody></table>
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={title}>
+        <Grid w={[0, 110, 110, 110]} head={['영역', '목표 차시', '실시 차시', '남은 차시']} al="lccc" foot={['합계', A, D, left]}
+          rows={AREAS.map(a => [a.name, target(a.id), done[a.id], Math.max(0, nice(target(a.id) - done[a.id]))])} />
+        <Grid w={[104, 132, 0, 48, 124]} head={['날짜', '영역', '주제', '차시', '운영 방법']} al="cclcc" size={14}
+          rows={s.records.map(r => [`${r.date.split('-').map(Number).join('. ')}.`, AREAS.find(a => a.id === r.area)?.name, r.topic, r.hours, r.via])} />
+      </Paper></div>
     </>
   )
 }

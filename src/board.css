@@ -109,3 +109,8 @@
   .bd .bx-rail > .bd-school { grid-column: 1 / -1; margin-top: 0 }
 }
 @media (max-width: 700px) { .bd .bx-out > :last-child:nth-child(even) { grid-column: 1 / -1 } .bd .bx-out { margin-top: 16px } .bd .bx-rail > .bd-school { margin-top: 16px } .bd-sg-n .bd-no1 { width: 42px } .bd-sg-n :is(td, th) { padding: 6px 3px } .bd-dt td .bd-inl { white-space: normal } .bd-inl .bx-e { white-space: nowrap } }
+/* 종이에 바로 쓰는 서명부·체험학습: 내보내는 공문서 양식과 같은 글꼴·선·회색 머리칸 */
+.bd-dt, .bd-doc-h, .bd-ft :is(.bd-sure, .bd-sgl, .bd-to) { font-family: "함초롬바탕", "HCR Batang", "Batang", serif; color: #000 }
+.bd-dt { border: 2px solid #000 } .bd-dt :is(td, th) { border-color: #000 } .bd-dt th { background: #d9d9d9 }
+.bd-dt:is(.bd-sg-n, .bd-days) tr:first-child th { border-bottom: 3px double #000 }
+

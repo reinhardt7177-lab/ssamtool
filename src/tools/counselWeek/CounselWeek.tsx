@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { S } from '../../components/docStyle'
+import { Grid, Paper } from '../../components/official'
 import { safe, SayLine, useDrop, type Say } from '../../components/Rail'
 import { isTable, readTable, usePasteAll } from '../../components/Read'
 import { Edit } from '../../job/Edit'
@@ -188,14 +188,11 @@ export function CounselWeek() {
         <div className="bx-dock"><button onClick={saveXlsx}>엑셀</button><button onClick={() => print()}>인쇄</button><button className="main" disabled={!inOrder.length} onClick={copyAll}>안내 문구 복사</button></div>
       </div>
 
-      <div className="bx-print" aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{className} 상담 배정표</div>
-        <table style={S.table}><tbody>
-          <tr><th style={{ ...S.head, width: '14%' }}>시간</th>{dates.map(d => <th key={d} style={S.head}>{short(d)}</th>)}</tr>
-          {times.map(t => <tr key={t}><th style={S.head}>{hm(t)}</th>{dates.map(d => { const n = bySlot[`${d} ${t}`]; return <td key={d} style={{ ...S.cell, ...S.center }}>{n ? <><b>{n}</b><br />{wishOf(n).req.method}</> : block.includes(`${d} ${t}`) ? '―' : ''}</td> })}</tr>)}
-        </tbody></table>
-        {out.length > 0 && <div>시간을 정하지 못한 가정: {out.map(w => w.name).join(', ')}</div>}
-      </div></div>
+      <div className="bx-print official" aria-hidden="true"><Paper title={`${className} 상담 배정표`}>
+        <Grid w={[84, ...dates.map(() => 0)]} head={['시간', ...dates.map(short)]} al={'c'.repeat(dates.length + 1)}
+          rows={times.map(t => [hm(t), ...dates.map(d => { const n = bySlot[`${d} ${t}`]; return n ? <><b>{n}</b><br />{wishOf(n).req.method}</> : block.includes(`${d} ${t}`) ? '―' : '' })])} />
+        {out.length > 0 && <p style={{ margin: '14px 0 0' }}>시간을 정하지 못한 가정: {out.map(w => w.name).join(', ')}</p>}
+      </Paper></div>
     </>
   )
 }

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SayLine, useExport, type Say } from '../../components/Rail'
+import { Cols, InfoTable, G, Grid, Lines, Paper } from '../../components/official'
 import { Tip } from '../../components/Read'
 import { Edit } from '../../job/Edit'
 import { bd } from '../../lib/bd'
@@ -46,11 +47,7 @@ function loadRules(): Rules {
   try { return { ...RULES, ...JSON.parse(localStorage.getItem(STORE_RULES) ?? '{}') } } catch { return RULES }
 }
 
-const cell = { border: '1px solid #555', padding: '5pt 8pt', verticalAlign: 'top' as const }
-const head = { ...cell, background: '#f0f0f0', fontWeight: 700, textAlign: 'center' as const, width: '18%', verticalAlign: 'middle' as const }
-const docStyle = { fontFamily: '"맑은 고딕", "Malgun Gothic", sans-serif', fontSize: '10.5pt', lineHeight: 1.6, color: '#111' }
-const titleStyle = { fontSize: '19pt', fontWeight: 700, textAlign: 'center' as const, margin: '0 0 14pt', letterSpacing: '1pt' }
-const table = { width: '100%', borderCollapse: 'collapse' as const }
+const LINE = '\u00a0'.repeat(16)
 
 export function FieldTrip() {
   // 보호자 연락처가 있어서 쓴 내용은 저장하지 않는다. 학교 이름과 규정만 기억한다
@@ -92,13 +89,6 @@ export function FieldTrip() {
   const move = (n: number) => setMon(iso(new Date(yy, mm - 1 + n, 1)).slice(0, 7))
   const toCal = () => { setMon(f.start.slice(0, 7)); cal.current?.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }) }
   const unknown = [f.start, f.end].some(d => d && !knowsHolidays(d))
-
-  const Signature = ({ who }: { who: string }) => (
-    <div style={{ marginTop: '14pt', textAlign: 'right' as const, lineHeight: 2.2 }}>
-      <div>{f.applyDate ? fmt(f.applyDate).replace(/\(.\)$/, '') : '　'}</div>
-      <div>{who}: {f.guardian || '　　　　'} (서명)</div>
-    </div>
-  )
 
   return (
     <>
@@ -159,54 +149,24 @@ export function FieldTrip() {
       <Tip />
     </div>
 
-    <div className="bx-print" ref={out} aria-hidden="true">
-    {doc === 'apply' ? (
-        <div style={docStyle}>
-          <div style={titleStyle}>교외체험학습 신청서</div>
-          <table style={table}><tbody>
-            <tr><th style={head}>학생</th><td style={cell}>{stu} &nbsp; 이름: {f.name}</td></tr>
-            <tr><th style={head}>기간</th><td style={cell}>{periodLine || '　'}</td></tr>
-            <tr><th style={head}>형태</th><td style={cell}>{KINDS.map(k => <span key={k} style={{ marginRight: '10pt', whiteSpace: 'nowrap' }}>{k === f.kind ? '■' : '□'} {k}</span>)}</td></tr>
-            <tr><th style={head}>장소</th><td style={cell}>{f.place}</td></tr>
-            <tr><th style={head}>목적</th><td style={{ ...cell, height: '40pt' }}>{f.purpose}</td></tr>
-            <tr><th style={head}>보호자<br />(인솔자)</th><td style={cell}>이름: {f.guardian} &nbsp; (관계: {f.relation}) &nbsp; 연락처: {f.phone}</td></tr>
-            <tr><th style={head}>동행자</th><td style={cell}>{f.companions || '　'}</td></tr>
-          </tbody></table>
-          <div style={{ fontWeight: 700, margin: '12pt 0 4pt' }}>일정별 계획</div>
-          <table style={table}><tbody>
-            <tr><th style={{ ...head, width: '28%' }}>날짜</th><th style={{ ...head, width: 'auto' }}>체험 내용</th></tr>
-            {(days.length ? days : [{ date: '', kind: 'school', note: '' }]).map((d, i) => (
-              <tr key={i}><td style={{ ...cell, textAlign: 'center' }}>{d.date ? fmt(d.date) : '　'}</td><td style={{ ...cell, height: '18pt' }}>{d.date ? f.plans[d.date] ?? '' : ''}</td></tr>
-            ))}
-          </tbody></table>
-          <p style={{ margin: '12pt 0 0' }}>위와 같이 교외체험학습을 신청합니다. 체험학습 기간 동안 학생의 안전은 보호자가 책임지며, 다녀온 뒤 7일 안에 결과보고서를 내겠습니다.</p>
-          <Signature who="보호자" />
-          <div style={{ textAlign: 'center', fontSize: '14pt', fontWeight: 700, margin: '16pt 0 12pt', letterSpacing: '2pt' }}>{f.school}장 귀하</div>
-          <table style={table}><tbody>
-            <tr><th style={head}>담임 확인</th><td style={cell}>□ 승인 &nbsp; □ 불허 &nbsp;&nbsp; 담임: <span style={{ display: 'inline-block', minWidth: '80pt', borderBottom: '1px solid #555' }}>&nbsp;</span> (인)</td></tr>
-          </tbody></table>
-        </div>
-      ) : (
-        <div style={docStyle}>
-          <div style={titleStyle}>교외체험학습 결과보고서</div>
-          <table style={table}><tbody>
-            <tr><th style={head}>학생</th><td style={cell}>{stu} &nbsp; 이름: {f.name}</td></tr>
-            <tr><th style={head}>기간</th><td style={cell}>{periodLine || '　'}</td></tr>
-            <tr><th style={head}>장소</th><td style={cell}>{f.place}</td></tr>
-            <tr><th style={head}>형태</th><td style={cell}>{f.kind}</td></tr>
-            <tr><th style={head}>날짜별로<br />한 일</th><td style={cell}>{days.filter(d => d.kind === 'school' || f.plans[d.date]).map(d => <div key={d.date}>{short(d.date)} {f.plans[d.date]}</div>)}</td></tr>
-            <tr><th style={head}>배우고<br />느낀 점</th><td style={{ ...cell, height: '170pt', whiteSpace: 'pre-wrap' }}>{f.review}</td></tr>
-            <tr><th style={head}>사진</th><td style={{ ...cell, height: '170pt', color: '#999', textAlign: 'center', verticalAlign: 'middle' }}>(체험 사진을 붙이세요)</td></tr>
-          </tbody></table>
-          <p style={{ margin: '12pt 0 0' }}>위와 같이 교외체험학습 결과를 보고합니다.</p>
-          <Signature who="보호자" />
-          <div style={{ textAlign: 'center', fontSize: '14pt', fontWeight: 700, margin: '16pt 0 12pt', letterSpacing: '2pt' }}>{f.school}장 귀하</div>
-          <table style={table}><tbody>
-            <tr><th style={head}>담임 확인</th><td style={cell}>출석 인정 일수: {schoolDays}일 &nbsp;&nbsp; 담임: <span style={{ display: 'inline-block', minWidth: '80pt', borderBottom: '1px solid #555' }}>&nbsp;</span> (인)</td></tr>
-          </tbody></table>
-        </div>
-      )}
-    </div>
+    <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={`교외체험학습 ${docName}`}>
+      {doc === 'apply' ? <>
+        <InfoTable rows={[
+          ['학생', stu, '이름', f.name], ['기간', periodLine], ['형태', KINDS.map(k => `${k === f.kind ? '■' : '□'}\u00a0${k.replace(/ /g, '\u00a0')}`).join('\u00a0 ')], ['장소', f.place], ['목적', <Lines text={f.purpose} />],
+          ['보호자', `${f.guardian}${f.relation && ` (${f.relation})`}`, '연락처', f.phone], ['동행자', f.companions]]} />
+        <Grid w={[150, 0]} head={['날짜', '체험 내용']} al="cl" rows={(days.length ? days : [{ date: '' }]).map(d => [d.date && fmt(d.date), f.plans[d.date] ?? ''])} />
+      </> : <table style={G.table}><Cols w={[136, 0]} /><tbody>
+        {([['학생', `${stu}\u00a0 ${f.name}`], ['기간', periodLine], ['장소', f.place], ['형태', f.kind],
+          ['날짜별 한 일', <Lines text={days.filter(d => d.kind === 'school' || f.plans[d.date]).map(d => `${short(d.date)} ${f.plans[d.date] ?? ''}`).join('\n')} />],
+          ['배우고 느낀 점', <Lines text={f.review} />, 180], ['사진', <span style={{ color: '#767676' }}>체험 사진을 붙이세요</span>, 180]] as [string, ReactNode, number?][]).map(([h, v, high]) =>
+          <tr key={h}><th style={{ ...G.th, ...G.roomy }}>{h}</th><td style={{ ...G.td, ...G.roomy, ...(high && { height: `${high}px` }), ...(h === '배우고 느낀 점' && { verticalAlign: 'top' }), ...(h === '사진' && { textAlign: 'center' }) }}>{v}</td></tr>)}
+      </tbody></table>}
+      <p style={{ margin: '16px 0 0', textAlign: 'justify' }}>{doc === 'apply' ? '위와 같이 교외체험학습을 신청합니다. 체험학습 기간 동안 학생의 안전은 보호자가 책임지며, 다녀온 뒤 7일 안에 결과보고서를 내겠습니다.' : '위와 같이 교외체험학습 결과를 보고합니다.'}</p>
+      <p style={{ margin: '12px 0 4px', textAlign: 'center' }}>{f.applyDate ? fmt(f.applyDate).replace(/\(.\)$/, '') : '\u00a0'}</p>
+      <p style={{ margin: 0, textAlign: 'right' }}>보호자: {f.guardian || '\u00a0'.repeat(10)} (서명)</p>
+      <p style={{ ...G.school, margin: '14px 0 12px' }}>{f.school}장 귀하</p>
+      <InfoTable rows={[['담임 확인', <>{doc === 'apply' ? '□ 승인\u00a0\u00a0 □ 불허' : `출석 인정 일수: ${schoolDays}일`}{'\u00a0\u00a0\u00a0 '}담임: <u>{LINE}</u> (인)</>]]} />
+    </Paper></div>
     </>
   )
 }

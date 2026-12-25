@@ -5,7 +5,7 @@ export interface Run { t?: string; br?: boolean; img?: number; w?: number; h?: n
 export interface Para { runs: Run[]; align: 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFY'; lh: number; prev: number; left: number; indent: number; size: number; font: string; keep?: boolean }
 export interface Side { style: string; w: number; color: string }
 export interface Box { x: number; y: number; cs: number; rs: number; w: number; h: number; bg: string | null; sides: Side[]; pad: number[]; valign: 'TOP' | 'CENTER' | 'BOTTOM'; paras: Para[] }
-export interface Table { w: number; h: number; rows: number; cols: number; prev: number; cells: Box[] }
+export interface Table { w: number; h: number; rows: number; cols: number; prev: number; cells: Box[]; top?: boolean }
 export type Block = Para | Table
 
 const U = 75 // 1px = 75 한글 단위(1/7200인치)
@@ -78,7 +78,7 @@ export function readDoc(root: HTMLElement): { blocks: Block[]; pics: HTMLImageEl
       })
       c.sides = drawn[n].map((s, i) => (edge[i] ? [outer[i]] : near(i)).reduce((a, b) => (b.w > a.w ? b : a), s))
     })
-    return { w: u(o.width), h: u(o.height), rows: t.rows.length, cols: Math.max(...used.map(r => r.length)), prev, cells }
+    return { w: u(o.width), h: u(o.height), rows: t.rows.length, cols: Math.max(...used.map(r => r.length)), prev, cells, ...(t.tHead && { top: true }) } // 쪽이 넘어가면 머리줄을 다시 보여 준다
   }
 
   // 간격은 여백 값 대신 앞 덩어리와의 실제 거리로 잰다: 화면에서는 위아래 여백이 겹치고 한글에서는 더해진다
@@ -142,13 +142,15 @@ export function writeDoc(blocks: Block[], header: string, section: string, offic
   }
   const para = (p: Para) => put(shape(p.runs.length === 1 && p.runs[0].img !== undefined ? { ...p, lh: 100 } : p),
     p.runs.map(r => (r.br ? run(char(p), '<hp:t><hp:lineBreak/></hp:t>') : r.img !== undefined ? run(char(p), pic(r)) : run(char(r), `<hp:t>${esc(r.t ?? '')}</hp:t>`))).join('') || run(char(p), '<hp:t></hp:t>'))
-  const table = (t: Table) => put(shape({ align: 'LEFT', lh: 100, prev: t.prev, left: 0, indent: 0 }), run(char({ size: 1.4 }), // 표를 담은 줄의 글자가 크면 표 아래가 벌어진다
-    `<hp:tbl id="${oid++}" zOrder="${oid}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="0" rowCnt="${t.rows}" colCnt="${t.cols}" cellSpacing="0" borderFillIDRef="1" noAdjust="0"><hp:sz width="${t.w}" widthRelTo="ABSOLUTE" height="${t.h}" heightRelTo="ABSOLUTE" protect="0"/>${POS}<hp:inMargin left="0" right="0" top="0" bottom="0"/>${Array.from({ length: t.rows }, (_, y) => `<hp:tr>${t.cells.filter(c => c.y === y).map(c =>
-      `<hp:tc name="" header="0" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${fill(c.sides, c.bg)}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${c.valign}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${c.paras.map(para).join('')}</hp:subList><hp:cellAddr colAddr="${c.x}" rowAddr="${c.y}"/><hp:cellSpan colSpan="${c.cs}" rowSpan="${c.rs}"/><hp:cellSz width="${c.w}" height="${c.h}"/><hp:cellMargin left="${u(c.pad[0])}" right="${u(c.pad[1])}" top="${u(c.pad[2])}" bottom="${u(c.pad[3])}"/></hp:tc>`).join('')}</hp:tr>`).join('')}</hp:tbl>`))
+  // 글자처럼 붙인 표는 한글이 쪽에서 나누지 못해 넘친 줄이 안 보인다. 한 쪽을 넘을 만한 표는 떼어 놓고, 사라지는 위아래 간격은 표의 바깥 여백으로 준다
+  const long = (t: Table) => t.h > (t.top ? 35000 : 68000)
+  const table = (t: Table, after = 0) => put(shape({ align: 'LEFT', lh: 100, prev: t.prev, left: 0, indent: 0 }), run(char({ size: 1.4 }), // 표를 담은 줄의 글자가 크면 표 아래가 벌어진다
+    `<hp:tbl id="${oid++}" zOrder="${oid}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="${t.top ? 'TABLE' : 'CELL'}" repeatHeader="${t.top ? 1 : 0}" rowCnt="${t.rows}" colCnt="${t.cols}" cellSpacing="0" borderFillIDRef="1" noAdjust="0"><hp:sz width="${t.w}" widthRelTo="ABSOLUTE" height="${t.h}" heightRelTo="ABSOLUTE" protect="0"/>${long(t) ? POS.replace('treatAsChar="1"', 'treatAsChar="0"').replace('top="0" bottom="0"', `top="${u(t.prev)}" bottom="${u(after)}"`) : POS}<hp:inMargin left="0" right="0" top="0" bottom="0"/>${Array.from({ length: t.rows }, (_, y) => `<hp:tr>${t.cells.filter(c => c.y === y).map(c =>
+      `<hp:tc name="" header="${t.top && !c.y ? 1 : 0}" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${fill(c.sides, c.bg)}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${c.valign}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${c.paras.map(para).join('')}</hp:subList><hp:cellAddr colAddr="${c.x}" rowAddr="${c.y}"/><hp:cellSpan colSpan="${c.cs}" rowSpan="${c.rs}"/><hp:cellSz width="${c.w}" height="${c.h}"/><hp:cellMargin left="${u(c.pad[0])}" right="${u(c.pad[1])}" top="${u(c.pad[2])}" bottom="${u(c.pad[3])}"/></hp:tc>`).join('')}</hp:tr>`).join('')}</hp:tbl>`))
 
   fill([], null) // 1번: 테두리와 바탕이 없는 모양
   char({}); shape({ align: 'LEFT', lh: 100, prev: 0, left: 0, indent: 0 })
-  const body = blocks.map(b => ('cells' in b ? table(b) : para(b))).join('')
+  const body = blocks.map((b, i) => ('cells' in b ? table(b, blocks[i + 1]?.prev) : para(b))).join('')
 
   const list = (tag: string, item: string, xs: string[], from = 0) => {
     header = header.replace(new RegExp(`<hh:${tag} itemCnt="\\d+">[\\s\\S]*?</hh:${tag}>`), () => `<hh:${tag} itemCnt="${xs.length}">${xs.map((x, i) => `<hh:${item} id="${i + from}"${x}`).join('')}</hh:${tag}>`)

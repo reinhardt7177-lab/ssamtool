@@ -26,3 +26,6 @@ for (const [tag, ref, from] of [['charPr', 'charPrIDRef', 0], ['paraPr', 'paraPr
   assert.deepEqual(ids, ids.map((_, i) => i + from), tag)
   for (const m of section.matchAll(new RegExp(` ${ref}="(\\d+)"`, 'g'))) assert.ok(ids.includes(+m[1]), `${tag} ${m[1]}`)
 }
+// 한 쪽을 넘을 만한 표는 쪽에서 나뉘어야 한다 (글자처럼 붙이면 넘친 줄이 한글에서 안 보인다)
+const tall = (h: number) => writeDoc([{ w: 1000, h, rows: 1, cols: 1, prev: 0, top: true, cells: [{ ...cell, x: 0, y: 0, w: 1000, paras: [para('연번')] }] }], HEAD, SEC, true).section
+assert.ok(tall(90000).includes('treatAsChar="0"') && tall(90000).includes('repeatHeader="1"') && tall(1500).includes('treatAsChar="1"'))

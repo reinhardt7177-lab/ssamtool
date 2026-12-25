@@ -64,3 +64,25 @@ export function Cut() {
     </tbody></table>
   )
 }
+
+// 도구에서 내보내는 서류들이 같이 쓰는 조각
+export const Paper = ({ title, children }: { title: ReactNode; children: ReactNode }) => <div style={G.doc}><p style={{ ...G.title, margin: '0 0 14px' }}>{title}</p>{children}</div>
+export const Lines = ({ text }: { text: string }) => <>{text.split('\n').map((l, i) => <p key={i} style={{ margin: 0 }}>{l || '\u00a0'}</p>)}</>
+
+const side: CSSProperties = { ...th, ...G.roomy }
+// 머리칸이 왼쪽에 오는 표. 한 줄에 [이름, 값] 또는 [이름, 값, 이름, 값]
+export function InfoTable({ rows, w = 112 }: { rows: [string, ReactNode, string?, ReactNode?][]; w?: number }) {
+  const four = rows.some(r => r.length > 2)
+  return <table style={G.table}><Cols w={four ? [w, 0, w, 0] : [w, 0]} /><tbody>{rows.map(([h, v, h2, v2]) => (
+    <tr key={h}><th style={side}>{h}</th><td style={{ ...G.td, ...G.roomy }} colSpan={four && !h2 ? 3 : 1}>{v}</td>{h2 && <><th style={side}>{h2}</th><td style={{ ...G.td, ...G.roomy }}>{v2}</td></>}</tr>
+  ))}</tbody></table>
+}
+
+// 머리줄이 위에 오는 표. al은 칸마다 l·c·r, foot의 첫 칸은 앞쪽 span칸을 합친다. 쪽이 넘어가면 머리줄이 다시 나온다
+export function Grid({ w, head, al, rows, foot, span = 1, size = 15.3, high }: { w: number[]; head: string[]; al: string; rows: ReactNode[][]; foot?: ReactNode[]; span?: number; size?: number; high?: number }) {
+  const at = (i: number): CSSProperties => ({ ...(al[i] === 'r' ? G.right : al[i] === 'c' ? G.mid : G.td), fontSize: `${size}px`, ...(high && { height: `${high}px`, padding: '1px 5px' }) })
+  return <table style={{ ...G.table, margin: '14px 0 0' }}><Cols w={w} />
+    <thead><tr>{head.map((h, i) => <th key={i} style={{ ...G.head, fontSize: `${size}px` }}>{h}</th>)}</tr></thead>
+    <tbody>{rows.map((r, y) => <tr key={y}>{r.map((v, i) => <td key={i} style={at(i)}>{v}</td>)}</tr>)}
+      {foot && <tr>{foot.map((v, i) => (i ? <td key={i} style={{ ...at(i + span - 1), fontWeight: 700 }}>{v}</td> : <th key={i} colSpan={span} style={{ ...th, fontSize: `${size}px` }}>{v}</th>))}</tr>}</tbody></table>
+}

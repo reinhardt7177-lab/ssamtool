@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { S } from '../../components/docStyle'
+import { Grid, Paper } from '../../components/official'
 import { Ledger, type Col } from '../../components/Ledger'
 import { CopyChip, PenNote, penToDock, SayLine, seeNote, Tape, useExport, type Pen, type Say } from '../../components/Rail'
 import { Edit } from '../../job/Edit'
@@ -67,20 +67,12 @@ export function Allowance() {
         <div className="bx-dock"><button {...penToDock(marks.length)} onClick={seeNote} /><button onClick={saveHwpx}>한글로 저장</button><button className="main" onClick={() => print()}>인쇄 · PDF</button></div>
       </div>
 
-      <div className="bx-print" ref={out} aria-hidden="true"><div style={S.doc}>
-        <div style={S.title}>{title || '수당'} 지급 내역</div>
-        <table style={S.table}><tbody>
-          <tr>{['구분', '대상', '산출 내역', '지급액', '소득세', '지방소득세', '실지급액'].map(h => <th key={h} style={S.head}>{h}</th>)}</tr>
-          {done.map(({ r, amount, income, local, pay }, i) => (
-            <tr key={i}>
-              <td style={S.cell}>{r.kind}</td><td style={S.cell}>{r.who}</td><td style={S.cell}>{won(r.price)}원 × {r.qty}{r.unit}</td>
-              {[amount, income, local, pay].map((v, k) => <td key={k} style={{ ...S.cell, ...S.right }}>{won(v)}</td>)}
-            </tr>
-          ))}
-          <tr><th style={S.head} colSpan={3}>합계</th>{(['amount', 'income', 'local', 'pay'] as const).map(k => <td key={k} style={{ ...S.cell, ...S.right, fontWeight: 700 }}>{won(sum(k))}</td>)}</tr>
-        </tbody></table>
-        <p>소요 예산: {moneyText(sum('amount'))}</p>
-      </div></div>
+      <div className="bx-print official" ref={out} aria-hidden="true"><Paper title={`${title || '수당'} 지급 내역`}>
+        <p style={{ margin: '0 0 -8px', textAlign: 'right', fontSize: '14px' }}>(단위: 원)</p>
+        <Grid w={[84, 96, 0, 80, 62, 90, 84]} head={['구분', '대상', '산출 내역', '지급액', '소득세', '지방소득세', '실지급액']} al="cccrrrr" size={13.3} span={3} foot={['합계', ...(['amount', 'income', 'local', 'pay'] as const).map(k => won(sum(k)))]}
+          rows={done.map(({ r, amount, income, local, pay }) => [r.kind, r.who, `${won(r.price)}원 × ${r.qty}${r.unit}`, ...[amount, income, local, pay].map(won)])} />
+        <p style={{ margin: '14px 0 0' }}>소요 예산: {moneyText(sum('amount'))}</p>
+      </Paper></div>
     </>
   )
 }
