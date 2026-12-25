@@ -69,3 +69,36 @@ export const fixLogo = (section: string) => section.replace(/<hp:tbl [\s\S]*?<\/
     treatAsChar: 0, flowWithText: 0, allowOverlap: 1, vertRelTo: 'PAPER', horzRelTo: 'COLUMN', vertAlign: 'TOP', horzAlign: 'RIGHT', vertOffset: Math.max(1400, 5900 - h),
   }).reduce((t, [k, v]) => setAttr(t, k, v), tag))
 })
+
+// 문단 아래 굵은 줄. rhwp가 붙여넣을 때 버려서, 글 앞에 표시 글자를 넣어 보낸 뒤 그 문단에 테두리를 준다
+export const RULE = '\uE010'
+export function fixRules(header: string, section: string): { header: string; section: string } {
+  if (!section.includes(RULE)) return { header, section }
+  const ids = (tag: string) => [...header.matchAll(new RegExp(`<hh:${tag} id="(\\d+)"`, 'g'))].map(m => +m[1])
+  const add = (list: string, xml: string) => {
+    header = header.replace(`</hh:${list}>`, () => `${xml}</hh:${list}>`).replace(new RegExp(`(<hh:${list} itemCnt=")(\\d+)`), (_, a, n) => a + (+n + 1))
+  }
+  const fill = Math.max(0, ...ids('borderFill')) + 1, none = (side: string) => `<hh:${side}Border type="NONE" width="0.1 mm" color="#000000"/>`
+  add('borderFills', `<hh:borderFill id="${fill}" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/>${none('left')}${none('right')}${none('top')}<hh:bottomBorder type="SOLID" width="0.7 mm" color="#111111"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/></hh:borderFill>`)
+  const reshape = (p: string, change: (xml: string) => string) => {
+    const was = p.match(/ paraPrIDRef="(\d+)"/)?.[1], base = header.match(new RegExp(`<hh:paraPr id="${was}"[\\s\\S]*?</hh:paraPr>`))?.[0]
+    if (!base) return p
+    const id = Math.max(...ids('paraPr')) + 1
+    add('paraProperties', change(setAttr(base, 'id', id)))
+    return setAttr(p, 'paraPrIDRef', id)
+  }
+  // 한글은 문단 아래 간격까지 지나서 줄을 긋는다. 간격을 바로 다음 문단의 위로 옮겨야 줄이 글 바로 아래에 온다
+  // 간격 값이 두 벌이면 새 한글용(hp:case)은 단위가 절반이다
+  let end = -1, gap = '0'
+  section = section.replace(/<hp:p [^>]*>(?:(?!<hp:p )[\s\S])*?<\/hp:p>/g, (p, at: number) => {
+    const after = at === end
+    end = -1
+    if (p.includes(RULE)) {
+      end = at + p.length
+      return reshape(p, xml => xml.replace(/<hh:border [^>]*>/, tag => setAttr(tag, 'borderFillIDRef', fill))
+        .replace(/(<hc:next value=")(\d+)/, (_, a, n) => { gap = n; return a + '0' }))
+    }
+    return after ? reshape(p, xml => xml.replace(/(<hc:prev value=")\d+/g, (_, a, i: number) => a + (xml.lastIndexOf('<hp:case', i) > xml.lastIndexOf('</hp:case', i) ? Number(gap) / 2 : gap))) : p
+  }).split(RULE).join('')
+  return { header, section }
+}

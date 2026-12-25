@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { fixFont, fixLogo, fixPage, fixTables, noBlack } from './hwpxFix'
+import { fixFont, fixLogo, fixPage, fixRules, fixTables, noBlack, RULE } from './hwpxFix'
 
 const char = '<hh:charPr id="0" height="1000" shadeColor="none"><hh:underline type="NONE"/><hh:strikeout shape="NONE" color="#000000"/></hh:charPr>'
 const none = '<hc:fillBrush><hc:winBrush faceColor="none" hatchColor="#999999" alpha="0"/></hc:fillBrush>'
@@ -22,3 +22,13 @@ const moved = fixLogo(`${pic}<hp:tbl id="1">${pic}</hp:tbl>`)
 assert.ok(moved.startsWith('<hp:pic id="0" textWrap="IN_FRONT_OF_TEXT">') && moved.includes('horzAlign="RIGHT" vertOffset="3300"'))
 assert.ok(moved.endsWith(`<hp:tbl id="1">${pic}</hp:tbl>`)) // 표 안의 서명은 그대로
 assert.equal(fixFont('<hh:font id="1" face="함초롬바탕"/>'), '<hh:font id="1" face="맑은 고딕"/>')
+
+const rh = '<hh:borderFills itemCnt="1"><hh:borderFill id="1"></hh:borderFill></hh:borderFills><hh:paraProperties itemCnt="1"><hh:paraPr id="0"><hc:prev value="0"/><hc:next value="2400"/><hh:border borderFillIDRef="1"/></hh:paraPr></hh:paraProperties>'
+const para = (t: string, id = 0) => `<hp:p id="1" paraPrIDRef="${id}"><hp:run><hp:t>${t}</hp:t></hp:run></hp:p>`
+const ruled = fixRules(rh, para('앞') + para(RULE + '날짜') + para('뒤') + para('끝'))
+assert.equal(ruled.section, para('앞') + para('날짜', 1) + para('뒤', 2) + para('끝')) // 표시 글자는 남기지 않는다
+assert.ok(ruled.header.includes('<hh:paraPr id="1"><hc:prev value="0"/><hc:next value="0"/><hh:border borderFillIDRef="2"/>')) // 줄
+assert.ok(ruled.header.includes('<hh:paraPr id="2"><hc:prev value="2400"/>') && ruled.header.includes('borderFills itemCnt="2"') && ruled.header.includes('paraProperties itemCnt="3"')) // 간격은 다음 문단으로
+assert.equal(fixRules(rh, para('앞')).header, rh)
+const twice = fixRules(rh.replace('<hc:prev value="0"/>', '<hp:case><hc:prev value="0"/></hp:case><hp:default><hc:prev value="0"/></hp:default>'), para(RULE) + para('뒤')).header
+assert.ok(twice.includes('<hh:paraPr id="2"><hp:case><hc:prev value="1200"/></hp:case><hp:default><hc:prev value="2400"/>'))
