@@ -102,3 +102,28 @@ export function fixRules(header: string, section: string): { header: string; sec
   }).split(RULE).join('')
   return { header, section }
 }
+
+// 자르는 선: 점선 채움 탭으로 "┄┄ 자르는 선 ┄┄"을 본문 양쪽 끝까지 잇는다. 글 앞의 표시 글자로 문단을 찾는다
+export const CUT = '\uE011'
+export function fixCuts(header: string, section: string): { header: string; section: string } {
+  if (!section.includes(CUT)) return { header, section }
+  const W = 59528 - 5102 * 2 // 본문 너비 (fixPage의 여백)
+  const next = (tag: string) => Math.max(-1, ...[...header.matchAll(new RegExp(`<hh:${tag} id="(\\d+)"`, 'g'))].map(m => +m[1])) + 1 // 한글은 번호가 이어져야 읽는다
+  const add = (list: string, xml: string) => {
+    header = header.replace(`</hh:${list}>`, () => `${xml}</hh:${list}>`).replace(new RegExp(`(<hh:${list} itemCnt=")(\\d+)`), (_, a, n) => a + (+n + 1))
+  }
+  // 새 한글용(hp:case)은 단위가 절반이다
+  const stops = (k: number) => `<hh:tabItem pos="${W / 2 * k}" type="CENTER" leader="LONG_DASH" unit="HWPUNIT"/><hh:tabItem pos="${W * k}" type="RIGHT" leader="LONG_DASH" unit="HWPUNIT"/>`
+  const tab = next('tabPr')
+  add('tabProperties', `<hh:tabPr id="${tab}" autoTabLeft="0" autoTabRight="0"><hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">${stops(1)}</hp:case><hp:default>${stops(2)}</hp:default></hp:switch></hh:tabPr>`)
+  const fill = '<hp:tab width="4000" leader="0" type="1"/>'
+  section = section.replace(/<hp:p [^>]*>(?:(?!<hp:p )[\s\S])*?<\/hp:p>/g, p => {
+    if (!p.includes(CUT)) return p
+    const was = p.match(/ paraPrIDRef="(\d+)"/)?.[1], base = header.match(new RegExp(`<hh:paraPr id="${was}"[\\s\\S]*?</hh:paraPr>`))?.[0]
+    if (!base) return p
+    const id = next('paraPr')
+    add('paraProperties', setAttr(setAttr(base, 'id', id), 'tabPrIDRef', tab).replace(/ horizontal="\w+"/, ' horizontal="LEFT"'))
+    return setAttr(p, 'paraPrIDRef', id).replace(new RegExp(`${CUT}([^<]*)`), (_, t) => `${fill} ${t.trim()} ${fill}`)
+  }).split(CUT).join('')
+  return { header, section }
+}

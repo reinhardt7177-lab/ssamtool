@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { fixFont, fixLogo, fixPage, fixRules, fixTables, noBlack, RULE } from './hwpxFix'
+import { CUT, fixCuts, fixFont, fixLogo, fixPage, fixRules, fixTables, noBlack, RULE } from './hwpxFix'
 
 const char = '<hh:charPr id="0" height="1000" shadeColor="none"><hh:underline type="NONE"/><hh:strikeout shape="NONE" color="#000000"/></hh:charPr>'
 const none = '<hc:fillBrush><hc:winBrush faceColor="none" hatchColor="#999999" alpha="0"/></hc:fillBrush>'
@@ -32,3 +32,9 @@ assert.ok(ruled.header.includes('<hh:paraPr id="2"><hc:prev value="2400"/>') && 
 assert.equal(fixRules(rh, para('앞')).header, rh)
 const twice = fixRules(rh.replace('<hc:prev value="0"/>', '<hp:case><hc:prev value="0"/></hp:case><hp:default><hc:prev value="0"/></hp:default>'), para(RULE) + para('뒤')).header
 assert.ok(twice.includes('<hh:paraPr id="2"><hp:case><hc:prev value="1200"/></hp:case><hp:default><hc:prev value="2400"/>'))
+
+const cutHead = '<hh:tabProperties itemCnt="1"><hh:tabPr id="0"/></hh:tabProperties><hh:paraProperties itemCnt="1"><hh:paraPr id="0" tabPrIDRef="0"><hh:align horizontal="CENTER"/></hh:paraPr></hh:paraProperties>'
+const cut = fixCuts(cutHead, para('앞') + para(CUT + '자르는 선'))
+assert.ok(cut.header.includes('<hh:paraPr id="1" tabPrIDRef="1"><hh:align horizontal="LEFT"/>') && cut.header.includes('tabProperties itemCnt="2"') && cut.header.includes('pos="49324" type="RIGHT"'))
+assert.ok(cut.section.startsWith(para('앞')) && !cut.section.includes(CUT) && /<hp:t><hp:tab [^>]*> 자르는 선 <hp:tab [^>]*><\/hp:t>/.test(cut.section))
+assert.equal(fixCuts(cutHead, para('앞')).header, cutHead)

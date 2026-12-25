@@ -1,6 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import wasmUrl from '@rhwp/core/rhwp_bg.wasm?url'
-import { fixFont, fixLogo, fixPage, fixRules, fixTables, noBlack, RULE, type Grid } from './hwpxFix'
+import { CUT, fixCuts, fixFont, fixLogo, fixPage, fixRules, fixTables, noBlack, RULE, type Grid } from './hwpxFix'
 
 // rhwp 엔진(27MB)은 한글 파일을 처음 열 때만 받아 온다
 let ready: Promise<typeof import('@rhwp/core')> | null = null
@@ -63,7 +63,7 @@ async function tidyHwpx(bytes: Uint8Array, grids?: Grid[]): Promise<Blob> {
   const zip = await (await import('jszip')).default.loadAsync(bytes), H = 'Contents/header.xml', S = 'Contents/section0.xml'
   let header = noBlack(await zip.file(H)!.async('string'))
   if (grids) {
-    const tables = fixTables(header, await zip.file(S)!.async('string'), grids), fixed = fixRules(tables.header, tables.section)
+    const tables = fixTables(header, await zip.file(S)!.async('string'), grids), ruled = fixRules(tables.header, tables.section), fixed = fixCuts(ruled.header, ruled.section)
     header = fixFont(fixed.header)
     zip.file(S, fixLogo(fixPage(fixed.section)), { createFolders: false })
   }
@@ -108,7 +108,7 @@ function keepLook(box: HTMLElement) {
     else if (gap) s.append('\u00a0'.repeat(Math.round(gap / 4)))
   })
   box.querySelectorAll<HTMLElement>('div,p').forEach(p => {
-    if (p.style.borderTopStyle === 'dashed') p.textContent = `${'- '.repeat(25)} ${p.textContent!.trim()} ${' -'.repeat(25)}`
+    if (p.style.borderTopStyle === 'dashed') p.textContent = CUT + p.textContent!.trim()
     if (p.style.borderBottomStyle === 'solid' && !p.querySelector('div,p,table')) p.prepend(RULE)
     if (p.style.paddingLeft && !p.querySelector('div,p,table')) { p.style.margin = ''; p.style.marginLeft = p.style.paddingLeft } // rhwp는 margin을 한 줄로 쓰면 못 읽는다
   })
